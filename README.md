@@ -29,12 +29,15 @@
   <img src="./AltKeysLite_Live_Demo.gif" alt="AltKeysLite Live Demo on Mac Excel" width="100%" />
 </p>
 
-## What's New in `v1.1.0` — Responsive Window & Multi-Monitor Engine
-- **Works at Every Window Size (Split-Screen, Compact, Normal, & Ultra-Wide)**: Dynamically inspects the active Excel window's live Accessibility tree — zero hardcoded pixel assumptions, so resizing windows, opening multiple side-by-side workbooks, changing display scaling, or using external / ultra-wide monitors works seamlessly.
-- **Dual-Path Compact Ribbon Support Across All 9 Tabs**:
-  - **Follow visible `Z*` KeyTips** when Excel collapses ribbon groups (`Alt + H + ZC + D1` -> `D`/`R`/`C`/`S`, `Alt + H + ZA + M1`, `Alt + H + ZE + S2`, `Alt + W + ZW + F`, `Alt + A + ZO + G1`, etc.), **OR**
-  - **Use standard muscle-memory shortcuts** (`Alt + H + O + I`, `Alt + H + D + R`, `Alt + H + B + A`, `Alt + W + F + F`, `Alt + A + V1 + V`) and `AltKeysLite` automatically unwraps the collapsed group behind the scenes!
-- **Ultra-Wide & Tiny Window Support**: Full direct support when `View -> Show` and `View -> Macros` expand on ultra-wide displays (`Alt + W + E` Focus Cell, `Alt + W + PM` View Macros, `Alt + W + VG` Gridlines), plus automatic overflow tab switching when windows shrink below `560px`.
+## What's New in `v1.1.0` — Responsive Window & Dual-Monitor / Multi-Monitor Engine
+- **Full Dual-Monitor, External Display & Ultra-Wide Support**: Dynamically inspects the active Excel window's live screen geometry and Accessibility tree — zero hardcoded screen sizes. Works seamlessly whether Excel is on your built-in MacBook display, dragged onto a secondary/dual monitor, spanning an ultra-wide screen (`1650px+`), or after live display resolution/scaling changes.
+- **Full Shortcuts Without Fail — Even When Minimized or Compacted**: When you shrink or split-screen Excel so ribbon groups collapse into compact widgets (like `Font`, `Alignment`, `Number`, `Cells`, `Editing`, or `Window`) or tabs move into overflow (`≤ 560px`), **you can still run every full shortcut reliably without fail**:
+  - **Follow visible `Z*` KeyTips** (`Alt + H + ZC + D1` -> `D`/`R`/`C`/`S`, `Alt + H + ZF + B1`/`B2`, `Alt + H + ZF + H2`, `Alt + H + ZN + K`, `Alt + H + ZA + M1`, `Alt + H + ZE + S2`, `Alt + W + ZW + F`, `Alt + A + ZO + G1`, etc.), **OR**
+  - **Use standard muscle-memory shortcuts directly** (`Alt + H + D + R`, `Alt + H + O + I`, `Alt + H + B + A`, `Alt + W + F + F`, `Alt + A + V1 + V`) — `AltKeysLite` automatically unwraps the hidden widget behind the scenes, executes the command, and closes the temporary popover cleanly.
+- **Zero-Freeze Resize Recovery & One-Tap `Esc` Polish**:
+  - **Instant Grid Focus After Shortcuts or Resizing**: Arrow keys move cells immediately on the very first press — even after resizing between compact (`≤ 960px`) and full-width (`1280px+`) windows or switching monitors (zero `Esc` needed).
+  - **One-Tap `Esc` & Beep-Free Compact Menus**: All parent buttons inside compact popovers stay visible behind nested dropdowns, and pressing `Esc` once cleanly dismisses both the dropdown and parent popover with zero beep.
+- **Ultra-Wide Ribbon Expansion**: Direct support when `View -> Show` and `View -> Macros` expand on ultra-wide displays (`Alt + W + E` Focus Cell, `Alt + W + PM` View Macros, `Alt + W + VG` Gridlines), while keeping `Alt + W + ZS + E1` working.
 - **Dynamic Table Row/Column Shortcuts (`Insert` / `Delete`)**: Live Accessibility-aligned badges for `I`/`D`, `R`, `C`, `S`, plus `T` (Table Rows) and `L` (Table Columns) appearing automatically whenever your cursor is inside an Excel Table.
 
 ## Feedback & Suggestions
