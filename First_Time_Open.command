@@ -1,5 +1,5 @@
 #!/bin/bash
-# First-Time Launcher for AltKeysLite.app
+# First-Time Launcher for AltKeysLite.app (v1.1.0)
 # Clears macOS download quarantine attribute so Gatekeeper does not block opening, then launches AltKeysLite.app.
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
@@ -10,7 +10,7 @@ if [ ! -d "$APP" ]; then
     exit 1
 fi
 
-echo "Preparing AltKeysLite.app..."
+echo "Preparing AltKeysLite.app (v1.1.0)..."
 xattr -cr "$APP" 2>/dev/null || true
 chmod +x "$APP/Contents/MacOS/AltKeysLite" 2>/dev/null || true
 

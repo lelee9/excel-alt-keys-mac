@@ -45,24 +45,20 @@ let sequences: [String: Action] = [
     "HOUH": .pressAX("Unhide Sheet..."),
     
     // --- INSERT (HI) ---
-    "HII": .menu(["Insert", "Cells..."]),
-    "HIR": .menu(["Insert", "Rows"]),
-    "HIC": .menu(["Insert", "Columns"]),
-    "HIS": .menu(["Insert", "Sheet", "Insert Sheet"]),
+    "HII": .pressAX("Insert > Insert Cells..."),
+    "HIR": .pressAX("Insert > Insert Sheet Rows"),
+    "HIC": .pressAX("Insert > Insert Sheet Columns"),
+    "HIS": .pressAX("Insert > Insert Sheet"),
+    "HIT": .pressAX("Insert > Insert Table Rows Above"),
+    "HIL": .pressAX("Insert > Insert Table Columns to the Left"),
     
     // --- DELETE (HD) ---
-    "HDD": .menu(["Edit", "Delete..."]),
-    "HDR": .custom({ pid in
-        send(49, [.maskShift]) // Shift + Space
-        usleep(90_000)
-        pressMenu(pid: pid, path: ["Edit", "Delete..."])
-    }),
-    "HDC": .custom({ pid in
-        send(49, [.maskControl]) // Control + Space
-        usleep(90_000)
-        pressMenu(pid: pid, path: ["Edit", "Delete..."])
-    }),
-    "HDS": .menu(["Edit", "Sheet", "Delete Sheet"]),
+    "HDD": .pressAX("Delete > Delete Cells..."),
+    "HDR": .pressAX("Delete > Delete Sheet Rows"),
+    "HDC": .pressAX("Delete > Delete Sheet Columns"),
+    "HDS": .pressAX("Delete > Delete Sheet"),
+    "HDT": .pressAX("Delete > Delete Table Rows"),
+    "HDL": .pressAX("Delete > Delete Table Columns"),
     
     // --- CONDITIONAL FORMATTING (HL) ---
     "HLR": .pressAX("Manage Rules..."),
@@ -429,6 +425,10 @@ let sequences: [String: Action] = [
     "PSP": .pressAX("PageLayoutRibbon > Page Setup"),
     "PW":  .focusRibbon("Width:"),
     "PH":  .focusRibbon("Height:"),
+    "PVG": .pressAX("PageLayoutRibbon > View"),
+    "PPG": .pressAX("PageLayoutRibbon > Print"),
+    "PVH": .pressAX("PageLayoutRibbon > View"),
+    "PPH": .pressAX("PageLayoutRibbon > Print"),
 
     // =========================================================================
     // FORMULAS TAB (Alt + M)
@@ -719,7 +719,7 @@ let sequences: [String: Action] = [
     // VIEW TAB (Alt + W)
     // =========================================================================
 
-    // --- 1. SHOW -> FOCUS CELL (Alt + W + ZS -> E1) ---
+    // --- 1. SHOW -> FOCUS CELL (Alt + W + ZS -> E1, and Ultra-Wide Direct Alt + W + E) ---
     "WZSE1F": .pressAX("Focus Cell > Focus Cell"),
     "WZSE11": .pressAX("Focus Cell > Focus Cell"),
     "WZSE1C": .pressAX("Focus Cell > Focus Cell Color"),
@@ -728,14 +728,28 @@ let sequences: [String: Action] = [
     "WZSE1H": .pressAX("Focus Cell > Show Auto-Highlight"),
     "WZSE1S": .pressAX("Focus Cell > Show Auto-Highlight"),
     "WZSE13": .pressAX("Focus Cell > Show Auto-Highlight"),
+    "WEF":    .pressAX("Focus Cell > Focus Cell"),
+    "WE1":    .pressAX("Focus Cell > Focus Cell"),
+    "WEC":    .pressAX("Focus Cell > Focus Cell Color"),
+    "WE2":    .pressAX("Focus Cell > Focus Cell Color"),
+    "WEA":    .pressAX("Focus Cell > Show Auto-Highlight"),
+    "WEH":    .pressAX("Focus Cell > Show Auto-Highlight"),
+    "WES":    .pressAX("Focus Cell > Show Auto-Highlight"),
+    "WE3":    .pressAX("Focus Cell > Show Auto-Highlight"),
 
-    // Other controls inside Show popover (Alt + W + ZS -> K, R1, VG, VF, VH, VI)
+    // Show controls (inside Show popover when compact, or directly on ribbon on ultra-wide!)
     "WZSK":  .pressAX("ShowPopover > Navigation"),
     "WZSR1": .pressAX("ShowPopover > Ruler"),
     "WZSVG": .pressAX("ShowPopover > Gridlines"),
     "WZSVF": .pressAX("ShowPopover > Formula Bar"),
     "WZSVH": .pressAX("ShowPopover > Headings"),
     "WZSVI": .pressAX("ShowPopover > Data Type Icons"),
+    "WK":    .pressAX("ShowPopover > Navigation"),
+    "WR1":   .pressAX("ShowPopover > Ruler"),
+    "WVG":   .pressAX("ShowPopover > Gridlines"),
+    "WVF":   .pressAX("ShowPopover > Formula Bar"),
+    "WVH":   .pressAX("ShowPopover > Headings"),
+    "WVI":   .pressAX("ShowPopover > Data Type Icons"),
 
     // --- 2. FREEZE PANES (Alt + W + F) ---
     "WFF": .pressAX("Freeze Panes > Freeze Panes"),
@@ -777,13 +791,16 @@ let sequences: [String: Action] = [
     "WVS": .pressAX("ViewRibbon > Synchronous Scrolling"),
     "WT":  .pressAX("ViewRibbon > Reset Window Position"),
 
-    // Macros popover (Alt + W + ZM -> PM, R2, U2)
+    // Macros controls (inside Macros popover when compact, or directly on ribbon on ultra-wide!)
     "WZMPM": .pressAX("MacrosPopover > View Macros"),
     "WZMV":  .pressAX("MacrosPopover > View Macros"),
     "WZMR2": .pressAX("MacrosPopover > Record Macro"),
     "WZMR":  .pressAX("MacrosPopover > Record Macro"),
     "WZMU2": .pressAX("MacrosPopover > Use Relative References"),
     "WZMU":  .pressAX("MacrosPopover > Use Relative References"),
+    "WPM":   .pressAX("MacrosPopover > View Macros"),
+    "WR2":   .pressAX("MacrosPopover > Record Macro"),
+    "WU2":   .pressAX("MacrosPopover > Use Relative References"),
 
     // =========================================================================
     // AUTOMATE TAB (Alt + U)
@@ -857,6 +874,17 @@ func pressMenu(pid: pid_t, path: [String]) {
     }
 }
 
+func activeMainWindowFast(_ app: AXUIElement) -> AXUIElement? {
+    for key in [kAXFocusedWindowAttribute, kAXMainWindowAttribute] {
+        if let w = attr(app, key), CFGetTypeID(w) == AXUIElementGetTypeID() {
+            let win = w as! AXUIElement
+            if subrole(win) == "AXStandardWindow" { return win }
+        }
+    }
+    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    return activeStandardWindow(app, wins)
+}
+
 func activeStandardWindow(_ app: AXUIElement, _ wins: [AXUIElement]) -> AXUIElement? {
     for key in [kAXFocusedWindowAttribute, kAXMainWindowAttribute] {
         if let w = attr(app, key), CFGetTypeID(w) == AXUIElementGetTypeID() {
@@ -871,7 +899,28 @@ func activeStandardWindow(_ app: AXUIElement, _ wins: [AXUIElement]) -> AXUIElem
 }
 
 func isPopupMenuWindow(_ w: AXUIElement) -> Bool {
-    return role(w) == "AXWindow" && subrole(w) == "AXUnknown" && !title(w).isEmpty
+    guard role(w) == "AXWindow" && subrole(w) == "AXUnknown" && !title(w).isEmpty else { return false }
+    if let f = frameOf(w), f.width < 12 || f.height < 12 { return false }
+    return true
+}
+
+// Returns ONLY genuinely visible frontmost popup menu windows (appearing BEFORE the frontmost AXStandardWindow in Z-order).
+// macOS Excel can leave closed popup menus (like 'Delete' or 'Format') orphaned behind the main AXStandardWindow;
+// filtering by Z-order guarantees hidden/orphaned windows never block grid focus, arrow keys, or menu opening!
+func activePopupWindows(in wins: [AXUIElement]) -> [AXUIElement] {
+    var result: [AXUIElement] = []
+    for w in wins {
+        guard role(w) == "AXWindow" else { continue }
+        let sr = subrole(w)
+        if sr == "AXStandardWindow" {
+            break
+        }
+        if sr == "AXUnknown" && !title(w).isEmpty {
+            if let f = frameOf(w), f.width < 12 || f.height < 12 { continue }
+            result.append(w)
+        }
+    }
+    return result
 }
 
 func popupWindowMatches(_ winTitle: String, _ targetTitle: String) -> Bool {
@@ -890,10 +939,21 @@ func popupWindowMatches(_ winTitle: String, _ targetTitle: String) -> Bool {
     return winTitle.localizedCaseInsensitiveContains(targetTitle)
 }
 
+func ribbonTabGroup(_ mainWin: AXUIElement) -> AXUIElement? {
+    for c in children(mainWin) {
+        if role(c) == "AXTabGroup" { return c }
+    }
+    return nil
+}
+
 func hasShowPopover(_ e: AXUIElement, depth: Int = 0) -> Bool {
-    if depth > 10 { return false }
+    if depth == 0 && role(e) == "AXWindow" {
+        guard let tg = ribbonTabGroup(e) else { return false }
+        return hasShowPopover(tg, depth: 1)
+    }
+    if depth > 9 { return false }
     let r = role(e)
-    if r == "AXSplitGroup" || r == "AXTable" || r == "AXLayoutArea" { return false }
+    if r == "AXSplitGroup" || r == "AXTable" || r == "AXLayoutArea" || r == "AXRadioButton" { return false }
     if r == "AXPopover" { return true }
     for c in children(e) {
         if hasShowPopover(c, depth: depth + 1) { return true }
@@ -901,28 +961,38 @@ func hasShowPopover(_ e: AXUIElement, depth: Int = 0) -> Bool {
     return false
 }
 
-func closeShowPopovers(pid: pid_t) {
+@discardableResult
+func closeShowPopovers(pid: pid_t) -> Bool {
     let app = AXUIElementCreateApplication(pid)
     let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    var closedAny = false
     func cancelPopovers(_ e: AXUIElement, depth: Int = 0) {
-        if depth > 10 { return }
+        if depth > 9 { return }
         let r = role(e)
-        if r == "AXSplitGroup" || r == "AXTable" || r == "AXLayoutArea" { return }
+        if r == "AXSplitGroup" || r == "AXTable" || r == "AXLayoutArea" || r == "AXRadioButton" { return }
         if r == "AXPopover" {
             _ = AXUIElementPerformAction(e, kAXCancelAction as CFString)
+            closedAny = true
             return
         }
         for c in children(e) { cancelPopovers(c, depth: depth + 1) }
     }
-    for w in wins where subrole(w) == "AXStandardWindow" {
-        cancelPopovers(w)
+    for w in wins where role(w) == "AXWindow" && subrole(w) == "AXStandardWindow" {
+        if let tg = ribbonTabGroup(w) {
+            cancelPopovers(tg)
+        }
     }
+    return closedAny
 }
 
 func findRibbonPopover(_ e: AXUIElement, buttonTitle: String, depth: Int = 0) -> AXUIElement? {
-    if depth > 10 { return nil }
+    if depth == 0 && role(e) == "AXWindow" {
+        guard let tg = ribbonTabGroup(e) else { return nil }
+        return findRibbonPopover(tg, buttonTitle: buttonTitle, depth: 1)
+    }
+    if depth > 9 { return nil }
     let r = role(e)
-    if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" || r == "AXLayoutArea" { return nil }
+    if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" || r == "AXLayoutArea" || r == "AXRadioButton" { return nil }
     if (r == "AXMenuButton" || r == "AXPopUpButton") && title(e) == buttonTitle {
         return children(e).first(where: { role($0) == "AXPopover" })
     }
@@ -935,23 +1005,25 @@ func findRibbonPopover(_ e: AXUIElement, buttonTitle: String, depth: Int = 0) ->
 @discardableResult
 func openRibbonPopover(pid: pid_t, buttonTitle: String, tab: String = "View") -> Bool {
     let app = AXUIElementCreateApplication(pid)
-    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    guard let main = activeStandardWindow(app, wins) else { return false }
+    guard let main = activeMainWindowFast(app) else { return false }
     commitCellEditIfNeeded(main)
-    selectRibbonTab(pid: pid, name: tab)
+    selectRibbonTab(pid: pid, name: tab, skipCommit: true)
     if findRibbonPopover(main, buttonTitle: buttonTitle) != nil { return true }
     var targetBtn: AXUIElement? = nil
     func findBtn(_ e: AXUIElement, depth: Int = 0) {
-        if targetBtn != nil || depth > 10 { return }
+        if targetBtn != nil || depth > 9 { return }
         let r = role(e)
-        if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" || r == "AXLayoutArea" { return }
+        if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" || r == "AXLayoutArea" ||
+           r == "AXRadioButton" || r == "AXButton" || r == "AXCheckBox" || r == "AXComboBox" ||
+           r == "AXStaticText" || r == "AXTextField" || r == "AXImage" { return }
         if (r == "AXMenuButton" || r == "AXPopUpButton") && title(e) == buttonTitle {
             targetBtn = e
             return
         }
+        if r == "AXMenuButton" || r == "AXPopUpButton" { return }
         for c in children(e) { findBtn(c, depth: depth + 1) }
     }
-    findBtn(main)
+    findBtn(ribbonTabGroup(main) ?? main)
     guard let btn = targetBtn else { return false }
     if children(btn).contains(where: { role($0) == "AXPopover" }) { return true }
     if AXUIElementPerformAction(btn, "AXShowMenu" as CFString) != .success {
@@ -974,36 +1046,326 @@ func openMacrosPopover(pid: pid_t) -> Bool {
     return openRibbonPopover(pid: pid, buttonTitle: "Macros", tab: "View")
 }
 
+// MARK: - Responsive Collapsed-Ribbon Registry (Narrow, Split-Screen, Normal, & Ultra-Wide)
+
+// Every collapsed ribbon group button Excel creates across all 9 tabs when the window narrows
+let collapsedGroups: [String: (tab: String, group: String, keyCode: CGKeyCode)] = [
+    // Home (Alt + H)
+    "HZL": ("Home", "Clipboard", 37),
+    "HZF": ("Home", "Font", 3),
+    "HZA": ("Home", "Alignment", 0),
+    "HZN": ("Home", "Number", 45),
+    "HZC": ("Home", "Cells", 8),
+    "HZE": ("Home", "Editing", 14),
+    // Insert (Alt + N)
+    "NZB": ("Insert", "Tables", 11),
+    "NZI": ("Insert", "Illustrations", 34),
+    "NZT": ("Insert", "Text", 17),
+    "NZS": ("Insert", "Symbols", 1),
+    // Page Layout (Alt + P)
+    "PZT": ("Page Layout", "Themes", 17),
+    "PZC": ("Page Layout", "Scale to Fit", 8),
+    "PZO": ("Page Layout", "Sheet Options", 31),
+    // Formulas (Alt + M)
+    "MZL": ("Formulas", "Function Library", 37),
+    "MZN": ("Formulas", "Defined Names", 45),
+    "MZF": ("Formulas", "Formula Auditing", 3),
+    // Data (Alt + A)
+    "AZS": ("Data", "Sort & Filter", 1),
+    "AZD": ("Data", "Data Tools", 2),
+    "AZO": ("Data", "Outline", 31),
+    // Review (Alt + R)
+    "RZP": ("Review", "Proofing", 35),
+    "RZA": ("Review", "Accessibility", 0),
+    "RZC": ("Review", "Comments", 8),
+    "RZ2": ("Review", "Notes", 19),
+    "RZH": ("Review", "Changes", 4),
+    "RZR": ("Review", "Protect", 15),
+    "RZI": ("Review", "Ink", 34),
+    // View (Alt + W)
+    "WZ1": ("View", "Sheet View", 18),
+    "WZV": ("View", "Workbook Views", 9),
+    "WZS": ("View", "Show", 1),
+    "WZZ": ("View", "Zoom", 6),
+    "WZW": ("View", "Window", 13),
+    "WZM": ("View", "Macros", 46),
+]
+
+// Maps compact Z* + inner KeyTip prefixes (including Excel's renumbered inner keys like D1, I1, M1, W1, S2, B2, H2, 32, C1, G1, U1, A1)
+// onto the canonical sequence prefixes. Ordered longest-`from` first so specific renumbered keys win cleanly.
+let collapsedPrefixAliases: [(from: String, to: String)] = [
+    // Home -> Cells (ZC)
+    ("HZCI1", "HI"), ("HZCI2", "HI"),
+    ("HZCD1", "HD"), ("HZCD2", "HD"),
+    ("HZCO",  "HO"),
+    // Home -> Editing (ZE)
+    ("HZES1", "HS"), ("HZES2", "HS"),
+    ("HZEFD", "HFD"),
+    ("HZEFI", "HFI"),
+    ("HZEU",  "HU"),
+    ("HZEE",  "HE"),
+    // Home -> Alignment (ZA)
+    ("HZAM1", "HM"), ("HZAM2", "HM"),
+    ("HZAW1", "HW"), ("HZAW2", "HW"),
+    ("HZAFQ", "HFQ"),
+    ("HZA",   "H"),
+    // Home -> Font (ZF) — Excel assigns B1/31/H2 at <=840px and B2/32/H2 in other layouts; support all!
+    ("HZFB1", "HB"), ("HZFB2", "HB"),
+    ("HZFH1", "HH"), ("HZFH2", "HH"),
+    ("HZF31", "H3"), ("HZF32", "H3"),
+    ("HZFFC", "HFC"),
+    ("HZF",   "H"),
+    // Home -> Number (ZN)
+    ("HZN",   "H"),
+    // Home -> Clipboard (ZL)
+    ("HZLC1", "HC"), ("HZLC2", "HC"),
+    ("HZL",   "H"),
+    // Insert -> Tables (ZB), Illustrations (ZI), Text (ZT), Symbols (ZS)
+    ("NZB",   "N"),
+    ("NZI",   "N"),
+    ("NZT",   "N"),
+    ("NZS",   "N"),
+    // Page Layout -> Themes (ZT), Scale to Fit (ZC), Sheet Options (ZO)
+    ("PZT",   "P"),
+    ("PZC",   "P"),
+    ("PZO",   "P"),
+    // Formulas -> Formula Auditing (ZF), Defined Names (ZN), Function Library (ZL)
+    ("MZFA1", "MA"), ("MZFA2", "MA"),
+    ("MZFP1", "MP"), ("MZFP2", "MP"),
+    ("MZFD1", "MD"), ("MZFD2", "MD"),
+    ("MZLF1", "MF"), ("MZLF2", "MF"),
+    ("MZLI1", "MI"), ("MZLI2", "MI"),
+    ("MI2",   "MI"),
+    ("MZF",   "M"),
+    ("MZN",   "M"),
+    ("MZL",   "M"),
+    // Data -> Outline (ZO), Data Tools (ZD), Sort & Filter (ZS)
+    ("AZOG1", "AG"), ("AZOG2", "AG"),
+    ("AZOU1", "AU"), ("AZOU2", "AU"),
+    ("AZO",   "A"),
+    ("AZD",   "A"),
+    ("AZS",   "A"),
+    // Review -> Accessibility (ZA), Notes (Z2), Proofing (ZP), Comments (ZC), Changes (ZH), Protect (ZR), Ink (ZI)
+    ("RZAA1", "RA"), ("RZAA2", "RA"),
+    ("RZ2",   "R"),
+    ("RZP",   "R"),
+    ("RZC",   "R"),
+    ("RZH",   "R"),
+    ("RZR",   "R"),
+    ("RZI",   "R"),
+    // View -> Sheet View (Z1), Workbook Views (ZV), Zoom (ZZ), Window (ZW)
+    // (Note: WZS and WZM are already first-class in `sequences`!)
+    ("WZ1",   "W"),
+    ("WZV",   "W"),
+    ("WZZ",   "W"),
+    ("WZW",   "W"),
+]
+
+func canonicalBuffer(_ raw: String) -> String {
+    // Keep bare Z-group openers (e.g. "HZC", "WZW") un-rewritten until the user types an inner key
+    if collapsedGroups[raw] != nil { return raw }
+    // If `raw` is a strict prefix of a longer renumbered alias (e.g. "HZCD" before "HZCD1", "HZAM" before "HZAM1",
+    // "HZES" before "HZES2", "HZFB" before "HZFB2", "AZOG" before "AZOG1"), wait for the disambiguating digit!
+    if collapsedPrefixAliases.contains(where: { $0.from.count > raw.count && $0.from.hasPrefix(raw) }) {
+        return raw
+    }
+    for (from, to) in collapsedPrefixAliases {
+        if raw.hasPrefix(from) && raw.count >= from.count {
+            return to + String(raw.dropFirst(from.count))
+        }
+    }
+    return raw
+}
+
+func isCollapsedGroupPrefix(_ raw: String) -> Bool {
+    return collapsedGroups.keys.contains { $0.count > raw.count && $0.hasPrefix(raw) }
+}
+
+func isValidBufferPrefix(_ raw: String) -> Bool {
+    if collapsedGroups[raw] != nil || isCollapsedGroupPrefix(raw) { return true }
+    if collapsedPrefixAliases.contains(where: { $0.from.count > raw.count && $0.from.hasPrefix(raw) }) {
+        return true
+    }
+    let canon = canonicalBuffer(raw)
+    if canon == "WW" || canon.hasPrefix("WW") { return true }
+    if sequences.keys.contains(where: { $0.hasPrefix(canon) }) { return true }
+    return false
+}
+
+// Maps any ribbon control/menu title -> its collapsible parent group button title (for Path B auto-unwrap on compact windows)
+func collapsedParentGroup(forControl name: String, tab: String) -> String? {
+    switch tab {
+    case "Home":
+        switch name {
+        case "Insert", "Delete", "Format":
+            return "Cells"
+        case "AutoSum", "Fill", "Clear", "Sort & Filter", "Find & Select":
+            return "Editing"
+        case "Wrap Text", "Merge & Center", "Orientation",
+             "Top Align", "Middle Align", "Bottom Align",
+             "Align Left", "Center", "Align Right",
+             "Decrease Indent", "Increase Indent":
+            return "Alignment"
+        case "Number Format", "Accounting Number Format", "Percent Style",
+             "Comma Style", "Increase Decimal", "Decrease Decimal":
+            return "Number"
+        case "Font:", "Font Size:", "Increase Font Size", "Decrease Font Size",
+             "Bold", "Italic", "Underline", "Borders", "Shading", "Font Color":
+            return "Font"
+        case "Paste", "Cut", "Copy":
+            return "Clipboard"
+        default:
+            return nil
+        }
+    case "Insert":
+        switch name {
+        case "PivotTable", "Recommended PivotTables", "Table":
+            return "Tables"
+        case "Pictures", "Shapes", "Icons", "3D Models", "SmartArt", "Screenshot":
+            return "Illustrations"
+        case "Text Box", "Header & Footer", "WordArt", "Object":
+            return "Text"
+        case "Equation", "Symbol":
+            return "Symbols"
+        default:
+            return nil
+        }
+    case "Page Layout":
+        switch name {
+        case "Themes", "Colors", "Fonts":
+            return "Themes"
+        case "Width:", "Height:":
+            return "Scale to Fit"
+        case "View", "Print":
+            return "Sheet Options"
+        default:
+            return nil
+        }
+    case "Formulas":
+        switch name {
+        case "Insert Function", "AutoSum", "Recently Used", "Financial", "Logical",
+             "Text", "Date & Time", "Lookup & Reference", "Math & Trig", "More Functions":
+            return "Function Library"
+        case "Name Manager", "Define Name", "Use in Formula", "Create from Selection":
+            return "Defined Names"
+        case "Trace Precedents", "Trace Dependents", "Remove Arrows",
+             "Show Formulas", "Error Checking", "Watch Window":
+            return "Formula Auditing"
+        default:
+            return nil
+        }
+    case "Data":
+        switch name {
+        case "Sort A to Z", "Sort Z to A", "Sort", "Filter", "Clear", "Reapply", "Advanced":
+            return "Sort & Filter"
+        case "Text to Columns", "Analyze Data", "Flash Fill", "Remove Duplicates",
+             "Data Validation", "Consolidate":
+            return "Data Tools"
+        case "Group", "Ungroup", "Subtotal", "Show Detail", "Hide Detail":
+            return "Outline"
+        default:
+            return nil
+        }
+    case "Review":
+        switch name {
+        case "Spelling", "Thesaurus", "Workbook Statistics":
+            return "Proofing"
+        case "Check Accessibility":
+            return "Accessibility"
+        case "New Comment", "Delete", "Previous Comment", "Next Comment", "Show Comments":
+            return "Comments"
+        case "Notes":
+            return "Notes"
+        case "Show Changes":
+            return "Changes"
+        case "Protect Sheet", "Protect Workbook", "Restrict Permission", "Always Open Read-Only":
+            return "Protect"
+        case "Hide Ink":
+            return "Ink"
+        default:
+            return nil
+        }
+    case "View":
+        switch name {
+        case "Switch Sheet View", "Keep", "Exit", "New", "Options":
+            return "Sheet View"
+        case "Normal", "Page Break Preview", "Page Layout", "Custom Views":
+            return "Workbook Views"
+        case "Navigation", "Ruler", "Gridlines", "Formula Bar", "Headings",
+             "Data Type Icons", "Focus Cell":
+            return "Show"
+        case "Zoom", "Zoom to 100%", "Zoom to Selection":
+            return "Zoom"
+        case "New Window", "Arrange All", "Freeze Panes", "Split", "Hide", "Unhide",
+             "View Side by Side", "Synchronous Scrolling", "Reset Window Position", "Switch Windows":
+            return "Window"
+        case "View Macros", "Record Macro", "Use Relative References":
+            return "Macros"
+        default:
+            return nil
+        }
+    default:
+        return nil
+    }
+}
+
+func tabKeyCode(for tabName: String) -> [CGKeyCode] {
+    switch tabName {
+    case "Home":        return [4]
+    case "Insert":      return [45]
+    case "Draw":        return [38, 34]
+    case "Page Layout": return [35]
+    case "Formulas":    return [46]
+    case "Data":        return [0]
+    case "Review":      return [15]
+    case "View":        return [13]
+    case "Automate":    return [32]
+    default:            return []
+    }
+}
+
 @discardableResult
 func openFocusCellMenu(pid: pid_t) -> Bool {
     let app = AXUIElementCreateApplication(pid)
     let initialWins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    if initialWins.contains(where: { isPopupMenuWindow($0) && popupWindowMatches(title($0), "Focus Cell") }) {
+    if activePopupWindows(in: initialWins).contains(where: { popupWindowMatches(title($0), "Focus Cell") }) {
         return true
     }
-    _ = openShowPopover(pid: pid)
-    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    guard let main = activeStandardWindow(app, wins) else { return false }
-    var fcBtn: AXUIElement? = nil
-    func findFC(_ e: AXUIElement, depth: Int = 0) {
-        if fcBtn != nil || depth > 12 { return }
-        let r = role(e)
-        if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" || r == "AXLayoutArea" { return }
-        if (r == "AXMenuButton" || r == "AXPopUpButton") && title(e) == "Focus Cell" {
-            fcBtn = e
-            return
+    selectRibbonTab(pid: pid, name: "View")
+    func findFocusCellBtn(in root: AXUIElement) -> AXUIElement? {
+        var fcBtn: AXUIElement? = nil
+        func findFC(_ e: AXUIElement, depth: Int = 0) {
+            if fcBtn != nil || depth > 12 { return }
+            let r = role(e)
+            if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" || r == "AXLayoutArea" { return }
+            if (r == "AXMenuButton" || r == "AXPopUpButton") && title(e) == "Focus Cell" {
+                fcBtn = e
+                return
+            }
+            for c in children(e) { findFC(c, depth: depth + 1) }
         }
-        for c in children(e) { findFC(c, depth: depth + 1) }
+        findFC(root)
+        return fcBtn
     }
-    findFC(main)
-    guard let btn = fcBtn else { return false }
-    if AXUIElementPerformAction(btn, "AXShowMenu" as CFString) != .success {
-        _ = AXUIElementPerformAction(btn, kAXPressAction as CFString)
+    let wins0 = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    guard let main0 = activeStandardWindow(app, wins0) else { return false }
+    // On ultra-wide screens (1650px+), Focus Cell sits directly on the View ribbon without a collapsed Show popover!
+    var btn = findFocusCellBtn(in: main0)
+    if btn == nil {
+        _ = openShowPopover(pid: pid)
+        let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        if let main = activeStandardWindow(app, wins) {
+            btn = findFocusCellBtn(in: main)
+        }
     }
-    for _ in 0..<8 {
+    guard let fc = btn else { return false }
+    if AXUIElementPerformAction(fc, "AXShowMenu" as CFString) != .success {
+        _ = AXUIElementPerformAction(fc, kAXPressAction as CFString)
+    }
+    for _ in 0..<12 {
         usleep(25_000)
         let wNow = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-        if wNow.contains(where: { isPopupMenuWindow($0) && popupWindowMatches(title($0), "Focus Cell") }) {
+        if activePopupWindows(in: wNow).contains(where: { popupWindowMatches(title($0), "Focus Cell") }) {
             return true
         }
     }
@@ -1032,8 +1394,7 @@ func getSwitchWindowsPopupItems(pid: pid_t) -> [(key: String, element: AXUIEleme
     let app = AXUIElementCreateApplication(pid)
     let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
     var result: [(key: String, element: AXUIElement, frame: CGRect?)] = []
-    for w in wins {
-        if subrole(w) == "AXStandardWindow" { continue }
+    for w in activePopupWindows(in: wins) {
         if popupWindowMatches(title(w), "Switch Windows") {
             var idx = 0
             func walk(_ e: AXUIElement, depth: Int = 0) {
@@ -1097,6 +1458,8 @@ func switchExcelWindowByKey(pid: pid_t, key: String) {
         }
         if let match = items.first(where: { $0.key.caseInsensitiveCompare(key) == .orderedSame }) {
             _ = AXUIElementPerformAction(match.element, kAXPressAction as CFString)
+            usleep(40_000)
+            closeShowPopovers(pid: pid)
             DispatchQueue.global().asyncAfter(deadline: .now() + 0.08) {
                 restoreGridFocus(pid: pid)
             }
@@ -1138,27 +1501,91 @@ func commitCellEditIfNeeded(_ mainWin: AXUIElement) -> Bool {
     return false
 }
 
-func selectRibbonTab(pid: pid_t, name: String) {
+func selectRibbonTab(pid: pid_t, name: String, skipCommit: Bool = false) {
     let app = AXUIElementCreateApplication(pid)
-    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    guard let main = activeStandardWindow(app, wins) else { return }
-    commitCellEditIfNeeded(main)
+    guard let main = activeMainWindowFast(app) else { return }
+    if !skipCommit { commitCellEditIfNeeded(main) }
     var tabElem: AXUIElement? = nil
-    func findTab(_ e: AXUIElement, depth: Int = 0) {
-        if tabElem != nil || depth > 8 { return }
-        let r = role(e)
-        if r == "AXSplitGroup" || r == "AXTable" { return }
-        if (r == "AXRadioButton" || r == "AXTabButton") && title(e) == name {
-            tabElem = e
-            return
+    if let tg = ribbonTabGroup(main) {
+        for c in children(tg) {
+            let r = role(c)
+            if (r == "AXRadioButton" || r == "AXTabButton") && title(c) == name {
+                tabElem = c
+                break
+            }
         }
-        for c in children(e) { findTab(c, depth: depth + 1) }
     }
-    findTab(main)
+    if tabElem == nil {
+        func findTab(_ e: AXUIElement, depth: Int = 0) {
+            if tabElem != nil || depth > 5 { return }
+            let r = role(e)
+            if r == "AXSplitGroup" || r == "AXTable" || r == "AXLayoutArea" { return }
+            if (r == "AXRadioButton" || r == "AXTabButton") && title(e) == name {
+                tabElem = e
+                return
+            }
+            for c in children(e) { findTab(c, depth: depth + 1) }
+        }
+        findTab(main)
+    }
     if let t = tabElem {
         let v = (attr(t, kAXValueAttribute) as? Int) ?? ((attr(t, kAXValueAttribute) as? String) == "1" ? 1 : 0)
         if v != 1 {
             AXUIElementPerformAction(t, kAXPressAction as CFString)
+            for _ in 0..<4 {
+                usleep(12_000)
+                let vn = (attr(t, kAXValueAttribute) as? Int) ?? ((attr(t, kAXValueAttribute) as? String) == "1" ? 1 : 0)
+                if vn == 1 { break }
+            }
+        }
+        return
+    }
+    // Ultra-narrow window (<= 560px): rightmost tabs (View / Automate) move into "All ribbon tabs" overflow.
+    // First check if the ribbon is ALREADY showing controls belonging to `name` so we never toggle/dismiss an open popover!
+    let tabMarkers: [String: Set<String>] = [
+        "View": ["Workbook Views", "Show", "Window", "Macros", "Sheet View", "Freeze Panes", "Switch Windows", "Normal", "Zoom"],
+        "Automate": ["New Script", "View Scripts", "Flow Templates"],
+        "Review": ["Proofing", "Accessibility", "Spelling", "Check Accessibility", "Protect", "Hide Ink"],
+        "Data": ["Get Data (Power Query)", "Refresh All", "Sort & Filter", "Data Tools", "Outline"],
+        "Formulas": ["Function Library", "Defined Names", "Formula Auditing", "Calculation Options", "Insert Function"],
+        "Page Layout": ["Themes", "Margins", "Orientation", "Scale to Fit", "Sheet Options"],
+    ]
+    if let markers = tabMarkers[name] {
+        var alreadyOnTab = false
+        func checkMarkers(_ e: AXUIElement, depth: Int = 0) {
+            if alreadyOnTab || depth > 8 { return }
+            let r = role(e)
+            if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" { return }
+            if markers.contains(title(e)) { alreadyOnTab = true; return }
+            for c in children(e) { checkMarkers(c, depth: depth + 1) }
+        }
+        checkMarkers(main)
+        if alreadyOnTab { return }
+    }
+    // Not on `name` yet: posting native Option tap + tab letter switches directly to the hidden tab cleanly!
+    let codes = tabKeyCode(for: name)
+    if !codes.isEmpty {
+        if let down = CGEvent(keyboardEventSource: nil, virtualKey: 58, keyDown: true) {
+            down.type = .flagsChanged
+            down.flags = .maskAlternate
+            down.postToPid(pid)
+        }
+        usleep(35_000)
+        if let up = CGEvent(keyboardEventSource: nil, virtualKey: 58, keyDown: false) {
+            up.type = .flagsChanged
+            up.flags = []
+            up.postToPid(pid)
+        }
+        usleep(140_000)
+        for vk in codes {
+            postKeyToPid(vk, pid: pid)
+            usleep(100_000)
+        }
+        usleep(100_000)
+        let wAfter = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        if hasExcelKeyTips(wAfter) {
+            postKeyToPid(53, pid: pid)
+            usleep(40_000)
         }
     }
 }
@@ -1277,8 +1704,14 @@ func pressAXNamedItem(pid: pid_t, name: String) -> Bool {
     
     if requiredWindowTitle == "ShowPopover" || requiredWindowTitle == "MacrosPopover" {
         let btnTitle = (requiredWindowTitle == "MacrosPopover") ? "Macros" : "Show"
-        if let active = activeStandardWindow(app, wins), let pop = findRibbonPopover(active, buttonTitle: btnTitle) {
-            searchTargetWindow(pop)
+        if let active = activeStandardWindow(app, wins) {
+            if let pop = findRibbonPopover(active, buttonTitle: btnTitle) {
+                searchTargetWindow(pop)
+            } else {
+                // Ultra-wide screen (1650px+): Show/Macros groups are expanded directly onto the View ribbon!
+                selectRibbonTab(pid: pid, name: "View")
+                searchTargetWindow(active, skipTabs: true)
+            }
         }
     } else if let reqWin = requiredWindowTitle, reqWin != "InsertRibbon" && reqWin != "DrawRibbon" && reqWin != "PageLayoutRibbon" && reqWin != "FormulasRibbon" && reqWin != "DataRibbon" && reqWin != "ReviewRibbon" && reqWin != "ViewRibbon" && reqWin != "AutomateRibbon" {
         let lookupWin: String
@@ -1295,30 +1728,59 @@ func pressAXNamedItem(pid: pid_t, name: String) -> Bool {
         case "MoreFnWeb": lookupWin = "Web"
         default: lookupWin = reqWin
         }
-        // Scoped to a specific floating popup window title
-        for w in wins {
-            if role(w) == "AXWindow" && subrole(w) != "AXStandardWindow" && popupWindowMatches(title(w), lookupWin) {
+        // Scoped to a specific floating popup window title (frontmost Z-order only)
+        for w in activePopupWindows(in: wins) {
+            if popupWindowMatches(title(w), lookupWin) {
                 searchTargetWindow(w)
                 if target != nil { break }
             }
         }
     } else if requiredWindowTitle == "InsertRibbon" || requiredWindowTitle == "DrawRibbon" || requiredWindowTitle == "PageLayoutRibbon" || requiredWindowTitle == "FormulasRibbon" || requiredWindowTitle == "DataRibbon" || requiredWindowTitle == "ReviewRibbon" || requiredWindowTitle == "ViewRibbon" || requiredWindowTitle == "AutomateRibbon" {
+        let tabName: String
+        switch requiredWindowTitle! {
+        case "InsertRibbon": tabName = "Insert"
+        case "DrawRibbon": tabName = "Draw"
+        case "PageLayoutRibbon": tabName = "Page Layout"
+        case "FormulasRibbon": tabName = "Formulas"
+        case "DataRibbon": tabName = "Data"
+        case "ReviewRibbon": tabName = "Review"
+        case "ViewRibbon": tabName = "View"
+        default: tabName = "Automate"
+        }
         if let active = activeStandardWindow(app, wins) {
             searchTargetWindow(active, skipTabs: true)
+            // Path B Auto-Unwrap: if control is hidden inside a collapsed ribbon group popover on a narrow window, unwrap it!
+            if target == nil, let parentGroup = collapsedParentGroup(forControl: actualName, tab: tabName) {
+                if openRibbonPopover(pid: pid, buttonTitle: parentGroup, tab: tabName) {
+                    if let pop = findRibbonPopover(active, buttonTitle: parentGroup) {
+                        searchTargetWindow(pop, skipTabs: true)
+                    } else {
+                        searchTargetWindow(active, skipTabs: true)
+                    }
+                }
+            }
         }
     } else {
-        // 1. Search floating popup menus first (Borders, Conditional Formatting, Highlight Cells Rules, etc.)
-        for w in wins {
-            if role(w) == "AXWindow" && subrole(w) != "AXStandardWindow" {
-                searchTargetWindow(w)
-                if target != nil { break }
-            }
+        // 1. Search genuinely visible frontmost floating popup menus first
+        for w in activePopupWindows(in: wins) {
+            searchTargetWindow(w)
+            if target != nil { break }
         }
         
         // 2. Search main window ribbon ONLY for direct ribbon controls (never for popup menu items)
         if target == nil && parentMenuForPopupItem(name) == nil {
             if let active = activeStandardWindow(app, wins) {
                 searchTargetWindow(active, skipTabs: true)
+                // Path B Auto-Unwrap on Home tab (e.g. Percent Style, Increase Font Size, Top Align when Alignment/Number/Font collapsed)
+                if target == nil, let parentGroup = collapsedParentGroup(forControl: actualName, tab: "Home") {
+                    if openRibbonPopover(pid: pid, buttonTitle: parentGroup, tab: "Home") {
+                        if let pop = findRibbonPopover(active, buttonTitle: parentGroup) {
+                            searchTargetWindow(pop, skipTabs: true)
+                        } else {
+                            searchTargetWindow(active, skipTabs: true)
+                        }
+                    }
+                }
             }
             if target == nil {
                 for w in wins {
@@ -1406,49 +1868,72 @@ func focusFirstGalleryItemIfNeeded(_ popupWin: AXUIElement, menuName: String) {
     }
 }
 
+var lastCellCommitCheckAt = Date.distantPast
+var lastOpenedPopupCache: (title: String, elem: AXUIElement, at: Date)? = nil
+
 @discardableResult
 func openRibbonMenu(pid: pid_t, name: String, tab: String? = nil) -> Bool {
     let requiredTab = tab ?? (insertTabMenus.contains(name) ? "Insert" : (drawTabMenus.contains(name) ? "Draw" : (pageLayoutTabMenus.contains(name) ? "Page Layout" : (formulasTabMenus.contains(name) ? "Formulas" : (dataTabMenus.contains(name) ? "Data" : (reviewTabMenus.contains(name) ? "Review" : (viewTabMenus.contains(name) ? "View" : (automateTabMenus.contains(name) ? "Automate" : "Home"))))))))
     let actualMenuName = (name == "PageOrientation") ? "Orientation" : ((name == "FormulasAutoSum") ? "AutoSum" : ((name == "DataFromPicture") ? "From Picture" : ((name == "ReviewNotes") ? "Notes" : name)))
     let app = AXUIElementCreateApplication(pid)
-    let initialWins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    if let main = activeStandardWindow(app, initialWins) {
-        if commitCellEditIfNeeded(main) {
-            if initialWins.contains(where: { isPopupMenuWindow($0) }) {
-                postKeyToPid(53, pid: pid)
-                usleep(40_000)
-            }
+    let mainCached = activeMainWindowFast(app)
+    if Date().timeIntervalSince(lastCellCommitCheckAt) > 1.0, let main0 = mainCached, commitCellEditIfNeeded(main0) {
+        let wAfter = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        if !activePopupWindows(in: wAfter).isEmpty {
+            postKeyToPid(53, pid: pid)
+            usleep(40_000)
         }
     }
-    let winsAfterCommit = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-    if let existingPopup = winsAfterCommit.first(where: { isPopupMenuWindow($0) && popupWindowMatches(title($0), actualMenuName) }) {
-        focusFirstGalleryItemIfNeeded(existingPopup, menuName: actualMenuName)
-        return true
+    // Fast 1ms check if target popup is already the focused window (avoids 300ms kAXWindowsAttribute scan while 44 KeyTips exist!)
+    if let fw = attr(app, kAXFocusedWindowAttribute), CFGetTypeID(fw) == AXUIElementGetTypeID() {
+        let fwin = fw as! AXUIElement
+        if isPopupMenuWindow(fwin) && popupWindowMatches(title(fwin), actualMenuName) {
+            focusFirstGalleryItemIfNeeded(fwin, menuName: actualMenuName)
+            lastOpenedPopupCache = (actualMenuName, fwin, Date())
+            return true
+        }
     }
-    // Dismiss Excel native KeyTips before opening Insert/Draw/Page Layout/Formulas/Data/Review/View/Automate tab dropdowns so native KeyTips don't block popup interaction
-    if (requiredTab == "Insert" || requiredTab == "Draw" || requiredTab == "Page Layout" || requiredTab == "Formulas" || requiredTab == "Data" || requiredTab == "Review" || requiredTab == "View" || requiredTab == "Automate") && hasExcelKeyTips(winsAfterCommit) {
-        postKeyToPid(53, pid: pid)
-        usleep(30_000)
+    // On non-Home tabs, dismiss native KeyTips once before AXShowMenu.
+    // On Home tab, AXShowMenu on a ribbon button (or collapsed group via openRibbonPopover) natively clears Home KeyTips
+    // in 0ms without reverting the active tab, keeps collapsed popovers 100% non-blank, AND skips the 300ms kAXWindowsAttribute stall!
+    if requiredTab != "Home" {
+        let winsBefore = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        if let existingPopup = activePopupWindows(in: winsBefore).first(where: { popupWindowMatches(title($0), actualMenuName) }) {
+            focusFirstGalleryItemIfNeeded(existingPopup, menuName: actualMenuName)
+            lastOpenedPopupCache = (actualMenuName, existingPopup, Date())
+            return true
+        }
+        if hasExcelKeyTips(winsBefore) {
+            postKeyToPid(53, pid: pid)
+            usleep(18_000)
+        }
     }
     
     for attempt in 0..<6 {
-        let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-        if let existingPopup = wins.first(where: { isPopupMenuWindow($0) && popupWindowMatches(title($0), actualMenuName) }) {
-            focusFirstGalleryItemIfNeeded(existingPopup, menuName: actualMenuName)
-            return true
+        if attempt > 0 {
+            let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+            if let existingPopup = activePopupWindows(in: wins).first(where: { popupWindowMatches(title($0), actualMenuName) }) {
+                focusFirstGalleryItemIfNeeded(existingPopup, menuName: actualMenuName)
+                lastOpenedPopupCache = (actualMenuName, existingPopup, Date())
+                return true
+            }
         }
-        guard let main = activeStandardWindow(app, wins) else {
+        guard let main = (attempt == 0 ? mainCached : nil) ?? activeMainWindowFast(app) else {
             usleep(30_000)
             continue
         }
-        commitCellEditIfNeeded(main)
-        selectRibbonTab(pid: pid, name: requiredTab)
+        if attempt > 0 { commitCellEditIfNeeded(main) }
+        if attempt > 0 || requiredTab != "Home" {
+            selectRibbonTab(pid: pid, name: requiredTab, skipCommit: true)
+        }
         var target: AXUIElement? = nil
         let nameNorm = actualMenuName.replacingOccurrences(of: "\u{2011}", with: "-")
         func findMenuBtn(_ e: AXUIElement, depth: Int = 0) {
-            if target != nil || depth > 10 { return }
+            if target != nil || depth > 12 { return }
             let r = role(e)
-            if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" { return }
+            if r == "AXSplitGroup" || r == "AXTable" || r == "AXToolbar" || r == "AXLayoutArea" ||
+               r == "AXRadioButton" || r == "AXButton" || r == "AXCheckBox" || r == "AXComboBox" ||
+               r == "AXStaticText" || r == "AXTextField" || r == "AXImage" || r == "AXSlider" || r == "AXMenuItem" { return }
             if r == "AXMenuButton" || r == "AXPopUpButton" {
                 let t = title(e)
                 let d = (attr(e, kAXDescriptionAttribute) as? String) ?? ""
@@ -1460,29 +1945,77 @@ func openRibbonMenu(pid: pid_t, name: String, tab: String? = nil) -> Bool {
             }
             for c in children(e) { findMenuBtn(c, depth: depth + 1) }
         }
-        findMenuBtn(main)
+        let searchRoot = ribbonTabGroup(main) ?? main
+        findMenuBtn(searchRoot)
         if target == nil {
             selectRibbonTab(pid: pid, name: requiredTab)
             usleep(40_000)
-            findMenuBtn(main)
+            findMenuBtn(ribbonTabGroup(main) ?? main)
         }
-        if let btn = target {
-            if children(btn).contains(where: { role($0) == "AXPopover" }) {
-                return true
+        // Path B Auto-Unwrap: if the menu button (e.g. Format, Delete, Borders, Freeze Panes, Data Validation, Group)
+        // is collapsed inside a compact ribbon group popover (e.g. Cells, Font, Window, Data Tools, Outline),
+        // open that parent group's AXPopover first and locate the button inside it!
+        if target == nil, let parentGroup = collapsedParentGroup(forControl: actualMenuName, tab: requiredTab) {
+            if openRibbonPopover(pid: pid, buttonTitle: parentGroup, tab: requiredTab) {
+                if let pop = findRibbonPopover(main, buttonTitle: parentGroup) {
+                    findMenuBtn(pop)
+                } else {
+                    findMenuBtn(main)
+                }
+            }
+        }
+        if var btn = target {
+            // If btn is a collapsed group whose title equals its inner menu button (e.g. "Themes" -> AXPopover -> inner "Themes",
+            // or "Notes" -> AXPopover -> inner "Notes"), unwrap into the inner matching button!
+            if let existingPop = children(btn).first(where: { role($0) == "AXPopover" }) {
+                target = nil
+                findMenuBtn(existingPop)
+                if let innerBtn = target {
+                    btn = innerBtn
+                } else {
+                    return true
+                }
             }
             if (attr(btn, kAXEnabledAttribute) as? Bool) != false {
                 if AXUIElementPerformAction(btn, "AXShowMenu" as CFString) != .success {
                     _ = AXUIElementPerformAction(btn, kAXPressAction as CFString)
                 }
-                for _ in 0..<6 {
-                    usleep(25_000)
-                    if children(btn).contains(where: { role($0) == "AXPopover" }) {
+                for pollIdx in 0..<16 {
+                    usleep(pollIdx == 0 ? 5_000 : 15_000)
+                    if let openedPop = children(btn).first(where: { role($0) == "AXPopover" }) {
+                        target = nil
+                        findMenuBtn(openedPop)
+                        if let innerBtn = target {
+                            if AXUIElementPerformAction(innerBtn, "AXShowMenu" as CFString) != .success {
+                                _ = AXUIElementPerformAction(innerBtn, kAXPressAction as CFString)
+                            }
+                            for _ in 0..<22 {
+                                usleep(15_000)
+                                let wInner = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                                if let openedPopup = activePopupWindows(in: wInner).first(where: { popupWindowMatches(title($0), actualMenuName) }) {
+                                    focusFirstGalleryItemIfNeeded(openedPopup, menuName: actualMenuName)
+                                    lastOpenedPopupCache = (actualMenuName, openedPopup, Date())
+                                    return true
+                                }
+                            }
+                        }
                         return true
                     }
-                    let wNow = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                    if let openedPopup = wNow.first(where: { isPopupMenuWindow($0) }) {
-                        focusFirstGalleryItemIfNeeded(openedPopup, menuName: actualMenuName)
-                        return true
+                    if let fw = attr(app, kAXFocusedWindowAttribute), CFGetTypeID(fw) == AXUIElementGetTypeID() {
+                        let fwin = fw as! AXUIElement
+                        if isPopupMenuWindow(fwin) && popupWindowMatches(title(fwin), actualMenuName) {
+                            focusFirstGalleryItemIfNeeded(fwin, menuName: actualMenuName)
+                            lastOpenedPopupCache = (actualMenuName, fwin, Date())
+                            return true
+                        }
+                    }
+                    if pollIdx >= 1 {
+                        let wNow = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                        if let openedPopup = activePopupWindows(in: wNow).first(where: { popupWindowMatches(title($0), actualMenuName) }) {
+                            focusFirstGalleryItemIfNeeded(openedPopup, menuName: actualMenuName)
+                            lastOpenedPopupCache = (actualMenuName, openedPopup, Date())
+                            return true
+                        }
                     }
                 }
             }
@@ -1498,7 +2031,7 @@ func focusRibbonControl(pid: pid_t, descPrefix: String) {
     guard let mainWin = activeStandardWindow(app, wins) else { return }
     var target: AXUIElement? = nil
     func findTarget(_ e: AXUIElement, depth: Int = 0) {
-        if target != nil || depth > 8 { return }
+        if target != nil || depth > 12 { return }
         let d = (attr(e, kAXDescriptionAttribute) as? String) ?? ""
         let r = role(e)
         if r == "AXComboBox" && d.hasPrefix(descPrefix) {
@@ -1507,10 +2040,29 @@ func focusRibbonControl(pid: pid_t, descPrefix: String) {
         }
         for c in children(e) { findTarget(c, depth: depth + 1) }
     }
-    for _ in 0..<8 {
+    for _ in 0..<4 {
         findTarget(mainWin)
         if target != nil { break }
         usleep(25_000)
+    }
+    // Path B Auto-Unwrap if ComboBox is inside a collapsed group (Font, Number, Scale to Fit, Zoom, Sheet View)
+    if target == nil {
+        let groupInfo: (String, String)?
+        switch descPrefix {
+        case "Font:", "Font Size:": groupInfo = ("Home", "Font")
+        case "Number Format":       groupInfo = ("Home", "Number")
+        case "Width:", "Height:":   groupInfo = ("Page Layout", "Scale to Fit")
+        case "Zoom":                groupInfo = ("View", "Zoom")
+        case "Switch Sheet View":   groupInfo = ("View", "Sheet View")
+        default:                    groupInfo = nil
+        }
+        if let (tab, grp) = groupInfo, openRibbonPopover(pid: pid, buttonTitle: grp, tab: tab) {
+            if let pop = findRibbonPopover(mainWin, buttonTitle: grp) {
+                findTarget(pop)
+            } else {
+                findTarget(mainWin)
+            }
+        }
     }
     if let t = target {
         print("[AltKeys] Focused ribbon control: \(descPrefix)")
@@ -1531,7 +2083,7 @@ func pressFormatPainter(pid: pid_t) {
     guard let mainWin = activeStandardWindow(app, wins) else { return }
     var target: AXUIElement? = nil
     func findPainter(_ e: AXUIElement, depth: Int = 0) {
-        if target != nil || depth > 8 { return }
+        if target != nil || depth > 12 { return }
         if role(e) == "AXCheckBox" && title(e) == "Format" {
             target = e
             return
@@ -1539,8 +2091,17 @@ func pressFormatPainter(pid: pid_t) {
         for c in children(e) { findPainter(c, depth: depth + 1) }
     }
     findPainter(mainWin)
+    if target == nil && openRibbonPopover(pid: pid, buttonTitle: "Clipboard", tab: "Home") {
+        if let pop = findRibbonPopover(mainWin, buttonTitle: "Clipboard") {
+            findPainter(pop)
+        } else {
+            findPainter(mainWin)
+        }
+    }
     if let t = target {
         AXUIElementPerformAction(t, kAXPressAction as CFString)
+        usleep(40_000)
+        closeShowPopovers(pid: pid)
     }
 }
 
@@ -1552,6 +2113,43 @@ func postKeyToPid(_ vk: CGKeyCode, pid: pid_t, flags: CGEventFlags = []) {
     down?.postToPid(pid)
     usleep(15_000)
     up?.postToPid(pid)
+}
+
+func sendHiddenEscape() {
+    replayingNavKey = true
+    let src = CGEventSource(stateID: .hidSystemState)
+    if let dn = CGEvent(keyboardEventSource: src, virtualKey: 53, keyDown: true) {
+        dn.flags = []
+        dn.post(tap: .cghidEventTap)
+    }
+    usleep(18_000)
+    if let up = CGEvent(keyboardEventSource: src, virtualKey: 53, keyDown: false) {
+        up.flags = []
+        up.post(tap: .cghidEventTap)
+    }
+    usleep(30_000)
+    replayingNavKey = false
+}
+
+// Exits Excel's multi-level native KeyTip mode completely (Z-level -> Tab-level -> Top-bar -> Grid)
+// waiting for Excel to actually process each Escape before checking the next level (zero stray Escapes, 100% beep-free!).
+func dismissExcelKeyTips(pid: pid_t) {
+    let app = AXUIElementCreateApplication(pid)
+    for _ in 0..<3 {
+        let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+        let countBefore = wins.filter { role($0) == "AXStaticText" }.count
+        guard countBefore > 0 else { break }
+        postKeyToPid(53, pid: pid)
+        for _ in 0..<6 {
+            usleep(16_000)
+            let wNow = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+            let countNow = wNow.filter { role($0) == "AXStaticText" }.count
+            if countNow == 0 || countNow != countBefore {
+                break
+            }
+        }
+    }
+    usleep(12_000)
 }
 
 func send(_ code: CGKeyCode, _ flags: CGEventFlags) {
@@ -1567,6 +2165,8 @@ func send(_ code: CGKeyCode, _ flags: CGEventFlags) {
 }
 
 func parentMenuForPopupItem(_ name: String) -> String? {
+    if name.hasPrefix("Insert > ") { return "Insert" }
+    if name.hasPrefix("Delete > ") { return "Delete" }
     if name.hasPrefix("Forms > ") { return "Forms" }
     if name.hasPrefix("From Picture > ") { return "From Picture" }
     if name.hasPrefix("Pictures > ") || name.hasPrefix("Place in Cell > ") || name.hasPrefix("Place over Cells > ") { return "Pictures" }
@@ -1677,9 +2277,7 @@ func run(_ action: Action, pid: pid_t) {
                 "Custom Sort...", "Rename Sheet", "Tab Color", "Move or Copy Sheet...",
                 "Row Height...", "Column Width...", "Default Width...", "Protect Sheet...",
                 "Format Cells...", "Hide & Unhide", "Unhide Sheet...",
-                "Lock Cell",
-                "Clear All", "Clear Formats", "Clear Contents", "Clear Comments and Notes", "Clear Comments", "Clear Hyperlinks", "Remove Hyperlinks",
-                "Merge & Center", "Merge Across", "Merge Cells", "Unmerge Cells", "Center Across Selection"
+                "Insert > Insert Cells...", "Delete > Delete Cells..."
             ]
             if noRestoreItems.contains(name) ||
                name.hasPrefix("Forms > ") ||
@@ -1733,7 +2331,7 @@ func run(_ action: Action, pid: pid_t) {
                 // Ensure parent dropdown is open before searching (ignore AXStaticText KeyTip elements!).
                 let expectedWinTitle = (parent == "PageOrientation") ? "Orientation" : ((parent == "FormulasAutoSum") ? "AutoSum" : ((parent == "DataFromPicture") ? "From Picture" : ((parent == "ReviewNotes") ? "Notes" : parent)))
                 let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                let hasPopup = wins.contains { isPopupMenuWindow($0) && popupWindowMatches(title($0), expectedWinTitle) }
+                let hasPopup = activePopupWindows(in: wins).contains { popupWindowMatches(title($0), expectedWinTitle) }
                 if !hasPopup {
                     if parent == "Focus Cell" {
                         openFocusCellMenu(pid: pid)
@@ -1811,10 +2409,11 @@ func run(_ action: Action, pid: pid_t) {
                 }
             } else if !name.hasPrefix("ShowPopover > ") && !name.hasPrefix("MacrosPopover > ") {
                 let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                let hasPopupMenu = wins.contains { isPopupMenuWindow($0) }
-                if !hasPopupMenu && hasExcelKeyTips(wins) {
-                    // Dismiss Excel KeyTips before clicking direct ribbon buttons (e.g. Increase/Decrease Font Size, Wrap Text)
-                    postKeyToPid(53, pid: pid); usleep(30_000)
+                let hasPopupMenu = !activePopupWindows(in: wins).isEmpty
+                let hasPopoverOpen = wins.contains { subrole($0) == "AXStandardWindow" && hasShowPopover($0) }
+                // Only dismiss native KeyTips when clicking a direct main-ribbon button (NEVER close an already-open AXPopover like Number/Font/Alignment!)
+                if !hasPopupMenu && !hasPopoverOpen && hasExcelKeyTips(wins) {
+                    dismissExcelKeyTips(pid: pid)
                 }
             }
             var success = false
@@ -1839,7 +2438,7 @@ func run(_ action: Action, pid: pid_t) {
             if name == "Focus Cell > Focus Cell Color" {
                 usleep(80_000)
                 let wColor = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                if let colorWin = wColor.first(where: { isPopupMenuWindow($0) && title($0) == "Focus Cell Color" }) {
+                if let colorWin = activePopupWindows(in: wColor).first(where: { title($0) == "Focus Cell Color" }) {
                     focusFirstGalleryItemIfNeeded(colorWin, menuName: "Focus Cell Color")
                 }
             } else if name.hasPrefix("Focus Cell > ") || name.hasPrefix("ShowPopover > ") || name.hasPrefix("MacrosPopover > ") {
@@ -1864,51 +2463,93 @@ func run(_ action: Action, pid: pid_t) {
                 "Merge & Center", "Merge Across", "Merge Cells", "Unmerge Cells", "Center Across Selection"
             ]
             if popupItemsToDismiss.contains(name) {
-                usleep(40_000)
+                usleep(70_000)
                 let winsAfter = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                let popupStillOpen = winsAfter.contains { isPopupMenuWindow($0) }
+                let popupStillOpen = !activePopupWindows(in: winsAfter).isEmpty
                 if popupStillOpen {
-                    postKeyToPid(53, pid: pid)
+                    sendHiddenEscape()
                     usleep(30_000)
                 }
             }
+            // Close any temporary collapsed ribbon group AXPopover (Cells, Alignment, Font, Editing, Window, etc.)
+            // unless we intentionally kept a sub-gallery like Focus Cell Color open
+            if name != "Focus Cell > Focus Cell Color" {
+                closeShowPopovers(pid: pid)
+            }
         case .menu(let path):
             let app = AXUIElementCreateApplication(pid)
-            let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-            if hasExcelKeyTips(wins) {
-                postKeyToPid(53, pid: pid); usleep(30_000)
+            for _ in 0..<3 {
+                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                if hasExcelKeyTips(wins) {
+                    postKeyToPid(53, pid: pid); usleep(40_000)
+                } else if !activePopupWindows(in: wins).isEmpty {
+                    sendHiddenEscape(); usleep(40_000)
+                } else {
+                    break
+                }
             }
-            usleep(30_000)
+            closeShowPopovers(pid: pid)
+            usleep(40_000)
             pressMenu(pid: pid, path: path)
         case .keys(let list):
             let app = AXUIElementCreateApplication(pid)
-            let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-            if hasExcelKeyTips(wins) {
-                postKeyToPid(53, pid: pid); usleep(30_000)
+            for _ in 0..<3 {
+                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                if hasExcelKeyTips(wins) {
+                    postKeyToPid(53, pid: pid); usleep(40_000)
+                } else if !activePopupWindows(in: wins).isEmpty {
+                    sendHiddenEscape(); usleep(40_000)
+                } else {
+                    break
+                }
             }
-            usleep(30_000)
+            closeShowPopovers(pid: pid)
+            usleep(40_000)
             for (code, flags) in list { send(code, flags); usleep(120_000) }
         case .focusRibbon(let descPrefix):
             let app = AXUIElementCreateApplication(pid)
             let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-            if hasExcelKeyTips(wins) {
-                postKeyToPid(53, pid: pid); usleep(30_000)
+            let hasPopoverOpen = wins.contains { subrole($0) == "AXStandardWindow" && hasShowPopover($0) }
+            // Never close an already-open collapsed popover (Font/Number/Scale to Fit/Zoom) before focusing its ComboBox!
+            if !hasPopoverOpen && hasExcelKeyTips(wins) {
+                dismissExcelKeyTips(pid: pid)
             }
-            usleep(30_000)
             focusRibbonControl(pid: pid, descPrefix: descPrefix)
             return
         case .custom(let fn):
             let app = AXUIElementCreateApplication(pid)
-            let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-            if hasExcelKeyTips(wins) {
-                postKeyToPid(53, pid: pid); usleep(30_000)
+            let initWins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+            let hadOpenUI = hasExcelKeyTips(initWins) || !activePopupWindows(in: initWins).isEmpty || initWins.contains(where: { subrole($0) == "AXStandardWindow" && hasShowPopover($0) })
+            for _ in 0..<3 {
+                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                if hasExcelKeyTips(wins) || !activePopupWindows(in: wins).isEmpty {
+                    postKeyToPid(53, pid: pid); usleep(40_000)
+                } else {
+                    break
+                }
             }
-            usleep(30_000)
+            closeShowPopovers(pid: pid)
+            if hadOpenUI {
+                usleep(50_000)
+                restoreGridFocus(pid: pid, force: true)
+                usleep(50_000)
+            } else {
+                usleep(30_000)
+            }
             fn(pid)
         }
         if shouldRestoreGrid {
             usleep(60_000)
-            restoreGridFocus(pid: pid)
+            if !armed {
+                restoreGridFocus(pid: pid)
+            }
+            // Safety verification after any macOS AXPopover close animation settles (~130ms):
+            // ensures Excel never drifts focus back onto a Ribbon button or Name Box!
+            actionQueue.asyncAfter(deadline: .now() + 0.13) {
+                if !armed {
+                    restoreGridFocus(pid: pid)
+                }
+            }
         }
     }
 }
@@ -1924,9 +2565,16 @@ func focusedRole(_ app: AXUIElement) -> String {
 }
 
 func findContentArea(_ e: AXUIElement, depth: Int = 0) -> AXUIElement? {
+    if depth == 0 && role(e) == "AXWindow" {
+        for c in children(e) where role(c) == "AXSplitGroup" {
+            if let found = findContentArea(c, depth: 1) { return found }
+        }
+        return nil
+    }
     if depth > 6 { return nil }
     let r = role(e)
     if r == "AXLayoutArea" { return e }
+    if r == "AXTabGroup" || r == "AXToolbar" { return nil }
     for c in children(e) {
         if let found = findContentArea(c, depth: depth + 1) { return found }
     }
@@ -1934,64 +2582,131 @@ func findContentArea(_ e: AXUIElement, depth: Int = 0) -> AXUIElement? {
 }
 
 func findFormulaBar(_ e: AXUIElement, depth: Int = 0) -> AXUIElement? {
-    if depth > 8 { return nil }
-    if role(e) == "AXTextArea" { return e }
+    if depth == 0 && role(e) == "AXWindow" {
+        // Fast path: Formula Bar is a direct child of AXStandardWindow (avoids walking AXSplitGroup & AXTabGroup!)
+        for c in children(e) {
+            if role(c) == "AXTextArea" { return c }
+        }
+        return nil
+    }
+    if depth > 4 { return nil }
+    let r = role(e)
+    if r == "AXTextArea" { return e }
+    if r == "AXSplitGroup" || r == "AXTabGroup" || r == "AXTable" || r == "AXToolbar" { return nil }
     for c in children(e) {
         if let fb = findFormulaBar(c, depth: depth + 1) { return fb }
     }
     return nil
 }
 
-func restoreGridFocus(pid: pid_t, force: Bool = false) {
+func findNameBox(_ e: AXUIElement, depth: Int = 0) -> AXUIElement? {
+    if depth == 0 && role(e) == "AXWindow" {
+        // Fast path: Name Box is a direct child of AXStandardWindow (0.5ms instead of 150ms!)
+        for c in children(e) {
+            if role(c) == "AXComboBox" && ((attr(c, kAXDescriptionAttribute) as? String) ?? "") == "name box" {
+                return c
+            }
+        }
+        return nil
+    }
+    if depth > 3 { return nil }
+    let r = role(e)
+    if r == "AXComboBox" && ((attr(e, kAXDescriptionAttribute) as? String) ?? "") == "name box" {
+        return e
+    }
+    if r == "AXSplitGroup" || r == "AXTabGroup" || r == "AXTable" || r == "AXToolbar" { return nil }
+    for c in children(e) {
+        if let nb = findNameBox(c, depth: depth + 1) { return nb }
+    }
+    return nil
+}
+
+func hasBlockingDialog(_ wins: [AXUIElement]) -> Bool {
+    for w in wins {
+        guard role(w) == "AXWindow" else { continue }
+        let sr = subrole(w)
+        if sr == "AXUnknown" { continue }
+        let t = title(w)
+        if sr == "AXDialog" || sr == "AXSystemDialog" || children(w).contains(where: { role($0) == "AXSheet" }) || t.contains("Rule") || t.contains("Values") || t.contains("Formatting") || t.contains("Manage") || t.contains("Format Cells") || t.contains("Paste Special") || t.contains("Find") || t.contains("Replace") || t.contains("Go To") || t.contains("Border") || t.contains("Formula") || t.contains("Function") || t.contains("Sort") || t.contains("Height") || t.contains("Width") || t.contains("Move or Copy") || t.contains("Protect") || t.contains("Sparklines") || t.contains("Table") || t.contains("Pivot") || t.contains("Link") || t.contains("Object") || t.contains("Picture") || t.contains("Validation") || t.contains("Scenario") || t.contains("Goal Seek") || t.contains("Group") || t.contains("Ungroup") || t.contains("Query") || t.contains("Source") || t.contains("Columns") || t.contains("Duplicates") || t.contains("Consolidate") || t.contains("Subtotal") || t.contains("Solver") || t.contains("Spelling") || t.contains("Statistics") || t.contains("Permission") || t.contains("Access") || t.contains("Password") || t.contains("Custom Views") || t.contains("Arrange") || t.contains("Unhide") || t.contains("Macro") || t == "Delete" || t == "Insert" {
+            return true
+        }
+    }
+    return false
+}
+
+var lastGridRestoreAt = Date.distantPast
+
+func restoreGridFocus(pid: pid_t, force: Bool = false, forceNameBoxCycle: Bool = false) {
+    if armed { return }
     let app = AXUIElementCreateApplication(pid)
     let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
     
-    // If a floating dropdown/gallery popup is open and this isn't a forced Escape restore, do not steal focus!
-    if !force && wins.contains(where: { isPopupMenuWindow($0) }) {
+    // If a floating dropdown/gallery popup is open and this isn't a forced restore, do not steal focus!
+    if !force && !activePopupWindows(in: wins).isEmpty {
         return
     }
     
-    // NEVER steal focus if any modal dialog or sheet is open (e.g. Format Cells, Conditional Formatting Rules, Find, Sparklines, etc.)
-    for w in wins {
-        let sr = subrole(w)
-        if sr == "AXUnknown" || role(w) != "AXWindow" { continue } // Ignore floating dropdown menus & KeyTip labels
-        let t = title(w)
-        if sr == "AXDialog" || sr == "AXSystemDialog" || children(w).contains(where: { role($0) == "AXSheet" }) || t.contains("Rule") || t.contains("Values") || t.contains("Formatting") || t.contains("Manage") || t.contains("Format Cells") || t.contains("Paste Special") || t.contains("Find") || t.contains("Replace") || t.contains("Go To") || t.contains("Border") || t.contains("Formula") || t.contains("Function") || t.contains("Sort") || t.contains("Height") || t.contains("Width") || t.contains("Move or Copy") || t.contains("Protect") || t.contains("Sparklines") || t.contains("Table") || t.contains("Pivot") || t.contains("Link") || t.contains("Object") || t.contains("Picture") || t.contains("Validation") || t.contains("Scenario") || t.contains("Goal Seek") || t.contains("Group") || t.contains("Ungroup") || t.contains("Query") || t.contains("Source") || t.contains("Columns") || t.contains("Duplicates") || t.contains("Consolidate") || t.contains("Subtotal") || t.contains("Solver") || t.contains("Spelling") || t.contains("Statistics") || t.contains("Permission") || t.contains("Access") || t.contains("Password") || t.contains("Custom Views") || t.contains("Arrange") || t.contains("Unhide") || t.contains("Macro") {
-            return
-        }
+    // NEVER steal focus if any modal dialog or sheet is open
+    if hasBlockingDialog(wins) {
+        return
     }
     
-    // Check current focused role
+    var curRole = "none"
+    var curDesc = ""
     if let curFocus = attr(app, kAXFocusedUIElementAttribute) {
         let fe = curFocus as! AXUIElement
-        let r = role(fe)
-        // If already focused on Content Area (cell grid), nothing to do!
-        if r == "AXLayoutArea" { return }
-        let d = ((attr(fe, kAXDescriptionAttribute) as? String) ?? "") + title(fe)
-        if !force && r == "AXTextArea" && (d.localizedCaseInsensitiveContains("formula") || d.localizedCaseInsensitiveContains("edit") || d.isEmpty) {
+        curRole = role(fe)
+        curDesc = ((attr(fe, kAXDescriptionAttribute) as? String) ?? "") + title(fe)
+        // If already focused on Content Area (cell grid) and we aren't forcing a post-resize First Responder refresh, return silently!
+        if curRole == "AXLayoutArea" && !forceNameBoxCycle {
+            lastGridRestoreAt = Date()
+            return
+        }
+        if !force && curRole == "AXTextArea" && (curDesc.localizedCaseInsensitiveContains("formula") || curDesc.localizedCaseInsensitiveContains("edit") || curDesc.isEmpty) {
             return
         }
     }
     
     guard let mainWin = activeStandardWindow(app, wins) else { return }
     
-    // Primary: Direct native focus on spreadsheet Content Area (AXLayoutArea) — zero side effects, never triggers Formula Bar edit mode!
-    if let ca = findContentArea(mainWin) {
-        AXUIElementSetAttributeValue(ca, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        usleep(15_000)
+    // Case 1 & 2: If already on Content Area (not forced post-resize), we returned above.
+    // Otherwise try direct AXFocused on Content Area first when not in Name Box and not forcing a post-resize refresh.
+    let inNameBox = (curRole == "AXTextField" || (curRole == "AXComboBox" && curDesc.localizedCaseInsensitiveContains("name box")))
+    if !forceNameBoxCycle && !inNameBox, let ca = findContentArea(mainWin) {
+        _ = AXUIElementSetAttributeValue(ca, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+        usleep(18_000)
         if let cur = attr(app, kAXFocusedUIElementAttribute), role(cur as! AXUIElement) == "AXLayoutArea" {
+            lastGridRestoreAt = Date()
             return
         }
     }
     
-    // Fallback: Silent formula bar + Escape restore only if direct Content Area focus did not succeed
-    if let bar = findFormulaBar(mainWin) {
-        let res = AXUIElementSetAttributeValue(bar, kAXFocusedAttribute as CFString, kCFBooleanTrue)
-        if res == .success {
-            usleep(20_000)
-            postKeyToPid(53, pid: pid)
-            usleep(20_000)
+    // Case 3: Focus is trapped in Name Box (including green keyboard-focus ring), Ribbon, closed AXPopover, or post-resize orphaned responder.
+    // Live-verified 100% reliable macOS Excel recovery from BOTH Ribbon & green-ring Name Box:
+    // focus Formula Bar (AXTextArea) -> post Escape to Excel PID (clears Name Box ring & returns Cocoa First Responder to Content Area, preserving multi-cell selection!).
+    if armed { return }
+    if let bar = findFormulaBar(mainWin), AXUIElementSetAttributeValue(bar, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success {
+        usleep(35_000)
+        if armed { return }
+        postKeyToPid(53, pid: pid)
+        usleep(45_000)
+        if let cur = attr(app, kAXFocusedUIElementAttribute), role(cur as! AXUIElement) == "AXLayoutArea" {
+            lastGridRestoreAt = Date()
+            return
         }
+    }
+    // Fallback only if Formula Bar is hidden by the user:
+    if armed { return }
+    if let nb = findNameBox(mainWin), AXUIElementSetAttributeValue(nb, kAXFocusedAttribute as CFString, kCFBooleanTrue) == .success {
+        usleep(35_000)
+        if armed { return }
+        postKeyToPid(53, pid: pid)
+        usleep(45_000)
+        if let ca = findContentArea(mainWin) {
+            _ = AXUIElementSetAttributeValue(ca, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            usleep(18_000)
+        }
+        lastGridRestoreAt = Date()
     }
 }
 
@@ -2000,6 +2715,7 @@ func restoreGridFocus(pid: pid_t, force: Bool = false) {
 var optionDown = false
 var otherKeyUsed = false
 var armed = false
+var optionTappedArmed = false
 var buffer = ""
 var armedAt = Date()
 var statusItem: NSStatusItem!
@@ -2070,6 +2786,13 @@ let homeRibbonKeyTips: [String: String] = [
     "Increase Indent": "6",
     "Add-ins": "AS",
     "Add\u{2011}ins": "AS",
+    // Collapsed Home Groups (narrow / split-screen windows)
+    "Clipboard": "ZL",
+    "Font": "ZF",
+    "Alignment": "ZA",
+    "Number": "ZN",
+    "Cells": "ZC",
+    "Editing": "ZE",
 ]
 
 let insertRibbonKeyTips: [String: String] = [
@@ -2107,6 +2830,11 @@ let insertRibbonKeyTips: [String: String] = [
     "Object": "J",
     "Equation": "E",
     "Symbol": "Y6",
+    // Collapsed Insert Groups
+    "Tables": "ZB",
+    "Illustrations": "ZI",
+    "Text": "ZT",
+    "Symbols": "ZS",
 ]
 
 let drawRibbonKeyTips: [String: String] = [
@@ -2623,18 +3351,16 @@ let functionLibraryWindows: Set<String> = [
 ]
 
 func collectAXBadges(pid: pid_t, windowTitle: String) -> [(String, CGRect)] {
-    let app = AXUIElementCreateApplication(pid)
-    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
     var hits: [(String, CGRect)] = []
     let onlyInsertFunction = functionLibraryWindows.contains(windowTitle)
-    for w in wins {
-        if subrole(w) == "AXStandardWindow" { continue }
-        let wt = title(w)
-        if popupWindowMatches(wt, windowTitle) {
+    func scanPopup(_ w: AXUIElement) {
             func walk(_ e: AXUIElement, depth: Int = 0) {
                 if depth > 8 { return }
                 let r = role(e)
-                if r != "AXWindow" && r != "AXMenu" {
+                if windowTitle == "Themes" && (r == "AXRadioButton" || r == "AXStaticText" || r == "AXImage") {
+                    return
+                }
+                if r != "AXWindow" && r != "AXMenu" && r != "AXScrollArea" && r != "AXGroup" && r != "AXList" {
                     let t = title(e)
                     let d = (attr(e, kAXDescriptionAttribute) as? String) ?? ""
                     let rawKey = !t.isEmpty ? t : d
@@ -2654,10 +3380,26 @@ func collectAXBadges(pid: pid_t, windowTitle: String) -> [(String, CGRect)] {
                             hits.append((letter, badgeFrame))
                         }
                     }
+                    if r == "AXMenuButton" || r == "AXMenuItem" || r == "AXButton" || r == "AXRadioButton" || r == "AXStaticText" || r == "AXImage" {
+                        return
+                    }
                 }
                 for c in children(e) { walk(c, depth: depth + 1) }
             }
             walk(w)
+    }
+    if let cached = lastOpenedPopupCache,
+       Date().timeIntervalSince(cached.at) < 0.35,
+       popupWindowMatches(cached.title, windowTitle) {
+        scanPopup(cached.elem)
+        if !hits.isEmpty { return hits }
+    }
+    let app = AXUIElementCreateApplication(pid)
+    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    for w in activePopupWindows(in: wins) {
+        let wt = title(w)
+        if popupWindowMatches(wt, windowTitle) {
+            scanPopup(w)
         }
     }
     return hits
@@ -2681,12 +3423,161 @@ func collectMenuBadges(pid: pid_t, buffer: String) -> [(String, CGRect)] {
     }
 }
 
+// Live AX badges for Insert & Delete popup menus (works identically whether expanded or inside Cells popover!).
+// Always badges the 4 universal items (I/R/C/S or D/R/C/S) and dynamically badges Table Rows (T) / Table Columns (L) ONLY when enabled!
+func collectInsertDeleteBadges(pid: pid_t, windowTitle: String) -> [(String, CGRect)] {
+    var hits: [(String, CGRect)] = []
+    let fixedMap: [String: String]
+    let dynamicTableMap: [String: String]
+    if windowTitle == "Insert" {
+        fixedMap = [
+            "Insert Cells": "I", "Insert Cells...": "I",
+            "Insert Sheet Rows": "R",
+            "Insert Sheet Columns": "C",
+            "Insert Sheet": "S",
+        ]
+        dynamicTableMap = [
+            "Insert Table Rows Above": "T",
+            "Insert Table Columns to the Left": "L",
+        ]
+    } else {
+        fixedMap = [
+            "Delete Cells...": "D", "Delete Cells": "D",
+            "Delete Sheet Rows": "R",
+            "Delete Sheet Columns": "C",
+            "Delete Sheet": "S",
+        ]
+        dynamicTableMap = [
+            "Delete Table Rows": "T",
+            "Delete Table Columns": "L",
+        ]
+    }
+    func scanPopup(_ w: AXUIElement) {
+            func walk(_ e: AXUIElement, depth: Int = 0) {
+                if depth > 8 { return }
+                let r = role(e)
+                if r != "AXWindow" && r != "AXMenu" && r != "AXGroup" && r != "AXScrollArea" {
+                    let t = title(e).replacingOccurrences(of: "\u{2026}", with: "...")
+                    var letter = fixedMap[t]
+                    if letter == nil, let dyn = dynamicTableMap[t] {
+                        let enabled = (attr(e, kAXEnabledAttribute) as? Bool) ?? false
+                        if enabled { letter = dyn }
+                    }
+                    if let letter = letter, let f = frameOf(e), f.width > 0 && f.height > 0 {
+                        let bw: CGFloat = letter.count > 1 ? 22 : 16
+                        hits.append((letter, CGRect(x: f.minX + 8, y: f.midY - 8, width: bw, height: 16)))
+                    }
+                    if r == "AXMenuButton" || r == "AXMenuItem" || r == "AXButton" || r == "AXStaticText" || r == "AXImage" {
+                        return
+                    }
+                }
+                for c in children(e) { walk(c, depth: depth + 1) }
+            }
+            walk(w)
+    }
+    if let cached = lastOpenedPopupCache,
+       Date().timeIntervalSince(cached.at) < 0.35,
+       popupWindowMatches(cached.title, windowTitle) {
+        scanPopup(cached.elem)
+        if !hits.isEmpty { return hits }
+    }
+    let app = AXUIElementCreateApplication(pid)
+    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    for w in activePopupWindows(in: wins) {
+        if popupWindowMatches(title(w), windowTitle) {
+            scanPopup(w)
+            if !hits.isEmpty { break }
+        }
+    }
+    return hits
+}
+
+// Fallback badges inside a collapsed ribbon group AXPopover when native Excel KeyTips aren't active (e.g. Option+H held -> ZC)
+func collectCollapsedPopoverBadges(pid: pid_t, groupKey: String) -> [(String, CGRect)] {
+    guard let info = collapsedGroups[groupKey] else { return [] }
+    let app = AXUIElementCreateApplication(pid)
+    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    if hasExcelKeyTips(wins) { return [] }
+    guard let main = activeStandardWindow(app, wins),
+          let pop = findRibbonPopover(main, buttonTitle: info.group) else { return [] }
+    let innerMap: [String: String]
+    switch groupKey {
+    // Home
+    case "HZC": innerMap = ["Insert": "I1", "Delete": "D1", "Format": "O"]
+    case "HZE": innerMap = ["AutoSum": "U", "Fill": "FI", "Clear": "E", "Sort & Filter": "S2", "Find & Select": "FD"]
+    case "HZA": innerMap = ["Top Align": "AT", "Middle Align": "AM", "Bottom Align": "AB", "Align Left": "AL", "Center": "AC", "Align Right": "AR", "Orientation": "FQ", "Decrease Indent": "5", "Increase Indent": "6", "Wrap Text": "W1", "Merge & Center": "M1"]
+    case "HZF": innerMap = ["Bold": "1", "Italic": "2", "Underline": "31", "Borders": "B1", "Shading": "H2", "Font Color": "FC", "Increase Font Size": "FG", "Decrease Font Size": "FK"]
+    case "HZN": innerMap = ["Accounting Number Format": "AN", "Percent Style": "P", "Comma Style": "K", "Increase Decimal": "0", "Decrease Decimal": "9"]
+    case "HZL": innerMap = ["Paste": "V", "Cut": "X", "Copy": "C1", "Format": "FP"]
+    // Insert
+    case "NZB": innerMap = ["PivotTable": "V", "Recommended PivotTables": "Y1", "Table": "T"]
+    case "NZI": innerMap = ["Pictures": "P1", "Shapes": "SH", "Icons": "Y2", "3D Models": "S3", "SmartArt": "M", "Screenshot": "SC"]
+    case "NZT": innerMap = ["Text Box": "X", "Header & Footer": "H1", "WordArt": "W", "Object": "J"]
+    case "NZS": innerMap = ["Equation": "E", "Symbol": "Y6"]
+    // Page Layout
+    case "PZT": innerMap = ["Themes": "TH", "Colors": "TC", "Fonts": "TF"]
+    case "PZC": innerMap = ["Width": "W", "Height": "H"]
+    case "PZO": innerMap = ["View Gridlines": "VG", "Print Gridlines": "PG", "View Headings": "VH", "Print Headings": "PH"]
+    // Formulas
+    case "MZL": innerMap = ["Insert Function": "F1", "AutoSum": "U", "Recently Used": "R", "Financial": "I2", "Logical": "L", "Text": "T", "Date & Time": "E", "Lookup & Reference": "O", "Math & Trig": "G", "More Functions": "Q"]
+    case "MZN": innerMap = ["Name Manager": "N", "Define Name": "M", "Use in Formula": "S", "Create from Selection": "C"]
+    case "MZF": innerMap = ["Trace Precedents": "P1", "Trace Dependents": "D1", "Remove Arrows": "A1", "Show Formulas": "H", "Error Checking": "K", "Watch Window": "W"]
+    // Data
+    case "AZS": innerMap = ["Sort A to Z": "SA", "Sort Z to A": "SD", "Sort": "SS", "Filter": "T", "Clear": "C", "Reapply": "Y1", "Advanced": "Q"]
+    case "AZD": innerMap = ["Text to Columns": "E", "Analyze Data": "FE", "Flash Fill": "FF", "Remove Duplicates": "M", "Data Validation": "V1", "Consolidate": "N"]
+    case "AZO": innerMap = ["Group": "G1", "Ungroup": "U1", "Subtotal": "B", "Show Detail": "J", "Hide Detail": "H1"]
+    // Review
+    case "RZP": innerMap = ["Spelling": "S", "Thesaurus": "E", "Workbook Statistics": "B"]
+    case "RZA": innerMap = ["Check Accessibility": "A1"]
+    case "RZC": innerMap = ["New Comment": "C", "Delete Comment": "D", "Previous Comment": "V", "Next Comment": "N", "Show Comments": "H1"]
+    case "RZ2": innerMap = ["Notes": "T"]
+    case "RZH": innerMap = ["Protect Sheet": "PS", "Unprotect Sheet": "PS", "Protect Workbook": "PW", "Unprotect Workbook": "PW"]
+    case "RZR": innerMap = ["Restrict Permission": "O", "Always Open Read-Only": "R"]
+    case "RZI": innerMap = ["Hide Ink": "H2"]
+    // View
+    case "WZ1": innerMap = ["New": "VN", "Exit": "VE", "Keep": "VK", "Options": "VO"]
+    case "WZV": innerMap = ["Normal": "L", "Page Break Preview": "I", "Page Layout": "P1", "Custom Views": "C"]
+    case "WZS": innerMap = ["Navigation": "K", "Ruler": "R1", "Gridlines": "VG", "Formula Bar": "VF", "Headings": "VH", "View In Sheet": "VI", "Focus Cell": "E1"]
+    case "WZZ": innerMap = ["Zoom": "Q", "100%": "J", "Zoom to Selection": "G"]
+    case "WZW": innerMap = ["New Window": "N", "Arrange All": "A", "Freeze Panes": "F", "Split": "S", "Hide": "H", "Unhide": "U1", "View Side by Side": "B", "Synchronous Scrolling": "VS", "Reset Window Position": "T", "Switch Windows": "W"]
+    case "WZM": innerMap = ["View Macros": "PM", "Record Macro": "R2", "Stop Recording": "R2", "Use Relative References": "U2"]
+    default:    return []
+    }
+    var hits: [(String, CGRect)] = []
+    func scan(_ e: AXUIElement, depth: Int = 0) {
+        if depth > 8 { return }
+        let t = title(e)
+        let d = (attr(e, kAXDescriptionAttribute) as? String) ?? ""
+        var badge = innerMap[t]
+        if badge == nil && role(e) == "AXComboBox" {
+            if d.hasPrefix("Font:") { badge = "FF" }
+            else if d.hasPrefix("Font Size:") { badge = "FS" }
+            else if d.hasPrefix("Number Format") { badge = "N" }
+            else if d.hasPrefix("Width:") { badge = "W" }
+            else if d.hasPrefix("Height:") { badge = "H" }
+            else if d.hasPrefix("Switch Sheet View") { badge = "VC" }
+        }
+        if let b = badge, let f = frameOf(e), f.width > 0 && f.height > 0 {
+            let bw: CGFloat = b.count > 1 ? 22 : 16
+            hits.append((b, CGRect(x: f.midX - bw/2, y: f.maxY - 14, width: bw, height: 16)))
+        }
+        for c in children(e) { scan(c, depth: depth + 1) }
+    }
+    scan(pop)
+    return hits
+}
+
 func clearBadges() {
-    DispatchQueue.main.async {
+    let work = {
         badgeWindows.forEach { $0.orderOut(nil) }
         badgeWindows.removeAll()
         currentDrawnBuffer = ""
         currentMenuRect = .zero
+    }
+    if Thread.isMainThread {
+        work()
+    } else {
+        DispatchQueue.main.async(execute: work)
     }
 }
 
@@ -2698,7 +3589,19 @@ func drawBadges(_ hits: [(String, CGRect)], forBuffer buf: String, menuRect: CGR
     badgeWindows.forEach { $0.orderOut(nil) }
     badgeWindows.removeAll()
     
-    guard armed, let primary = NSScreen.screens.first(where: { $0.frame.origin == .zero }) ?? NSScreen.screens.first else {
+    // Read live main display height freshly every call so multi-monitor, ultra-wide, and resolution changes align pixel-perfectly!
+    let mainDisplayH = CGDisplayBounds(CGMainDisplayID()).height
+    let primaryHeight: CGFloat
+    if mainDisplayH > 0 {
+        primaryHeight = mainDisplayH
+    } else if let primary = NSScreen.screens.first(where: { $0.frame.origin == .zero }) ?? NSScreen.screens.first {
+        primaryHeight = primary.frame.height
+    } else {
+        currentDrawnBuffer = ""
+        currentMenuRect = .zero
+        return
+    }
+    guard armed else {
         currentDrawnBuffer = ""
         currentMenuRect = .zero
         return
@@ -2734,32 +3637,36 @@ func drawBadges(_ hits: [(String, CGRect)], forBuffer buf: String, menuRect: CGR
         box.addSubview(l)
         
         p.contentView = box
-        let screenY = primary.frame.height - f.minY - h
+        let screenY = primaryHeight - f.minY - h
         p.setFrameOrigin(NSPoint(x: f.minX, y: screenY))
         p.orderFrontRegardless()
         badgeWindows.append(p)
     }
 }
 
-func refreshBadges(pid: pid_t, currentBuffer: String, after delay: Double) {
-    DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
-        guard armed, buffer == currentBuffer else { return }
+@discardableResult
+func refreshBadgesNow(pid: pid_t, currentBuffer: String) -> Bool {
+        guard armed, buffer == currentBuffer else { return false }
         
         if currentDrawnBuffer == currentBuffer && !badgeWindows.isEmpty {
-            if currentBuffer == "" || currentBuffer == "H" || currentBuffer == "N" {
+            if currentBuffer == "" || currentBuffer == "H" || currentBuffer == "N" || collapsedGroups[currentBuffer] != nil {
                 let app = AXUIElementCreateApplication(pid)
                 let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
                 if hasExcelKeyTips(wins) {
                     clearBadges()
                 }
             }
-            return
+            return true
         }
         
         var hits: [(String, CGRect)] = []
         var menuBounds: CGRect = .zero
+        let canon = canonicalBuffer(currentBuffer)
         
-        switch currentBuffer {
+        if collapsedGroups[currentBuffer] != nil {
+            hits = collectCollapsedPopoverBadges(pid: pid, groupKey: currentBuffer)
+        } else {
+        switch canon {
         case "":
             let app = AXUIElementCreateApplication(pid)
             let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
@@ -2794,12 +3701,16 @@ func refreshBadges(pid: pid_t, currentBuffer: String, after delay: Double) {
             hits = collectAXBadges(pid: pid, windowTitle: "Clear Rules")
         case "HO":
             hits = collectAXBadges(pid: pid, windowTitle: "Format")
-            if hits.isEmpty { hits = collectMenuBadges(pid: pid, buffer: currentBuffer) }
+            if hits.isEmpty { hits = collectMenuBadges(pid: pid, buffer: canon) }
         case "HOU":
             hits = collectAXBadges(pid: pid, windowTitle: "Hide & Unhide")
-            if hits.isEmpty { hits = collectMenuBadges(pid: pid, buffer: currentBuffer) }
-        case "HI", "HD":
-            hits = collectMenuBadges(pid: pid, buffer: currentBuffer)
+            if hits.isEmpty { hits = collectMenuBadges(pid: pid, buffer: canon) }
+        case "HI":
+            hits = collectInsertDeleteBadges(pid: pid, windowTitle: "Insert")
+            if hits.isEmpty { hits = collectMenuBadges(pid: pid, buffer: canon) }
+        case "HD":
+            hits = collectInsertDeleteBadges(pid: pid, windowTitle: "Delete")
+            if hits.isEmpty { hits = collectMenuBadges(pid: pid, buffer: canon) }
         case "HB":
             hits = collectAXBadges(pid: pid, windowTitle: "Borders")
         case "HH":
@@ -2920,7 +3831,7 @@ func refreshBadges(pid: pid_t, currentBuffer: String, after delay: Double) {
             hits = collectAXBadges(pid: pid, windowTitle: "Restrict Permission")
         case "RH2":
             hits = collectAXBadges(pid: pid, windowTitle: "Hide Ink")
-        case "WZSE1":
+        case "WZSE1", "WE":
             hits = collectAXBadges(pid: pid, windowTitle: "Focus Cell")
         case "WF":
             hits = collectAXBadges(pid: pid, windowTitle: "Freeze Panes")
@@ -2933,6 +3844,7 @@ func refreshBadges(pid: pid_t, currentBuffer: String, after delay: Double) {
         default:
             break
         }
+        }
         
         if !hits.isEmpty {
             let minX = hits.map { $0.1.minX }.min() ?? 0
@@ -2942,12 +3854,18 @@ func refreshBadges(pid: pid_t, currentBuffer: String, after delay: Double) {
             menuBounds = CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
         }
         
-        guard !hits.isEmpty else { return }
+        guard !hits.isEmpty else { return false }
         
         DispatchQueue.main.async {
             guard armed, buffer == currentBuffer else { return }
             drawBadges(hits, forBuffer: currentBuffer, menuRect: menuBounds)
         }
+        return true
+}
+
+func refreshBadges(pid: pid_t, currentBuffer: String, after delay: Double) {
+    DispatchQueue.global().asyncAfter(deadline: .now() + delay) {
+        refreshBadgesNow(pid: pid, currentBuffer: currentBuffer)
     }
 }
 
@@ -2958,6 +3876,8 @@ func setStatus(_ s: String) {
 func disarm(dismissKeyTips: Bool = true) {
     let wasRibbon = buffer.hasPrefix("H") || buffer.hasPrefix("N") || buffer.hasPrefix("J") || buffer.hasPrefix("P") || buffer.hasPrefix("M") || buffer.hasPrefix("A") || buffer.hasPrefix("R") || buffer.hasPrefix("W") || buffer.hasPrefix("U")
     armed = false
+    optionTappedArmed = false
+    lastOpenedPopupCache = nil
     buffer = ""
     setStatus("⌥")
     clearBadges()
@@ -2968,8 +3888,10 @@ func disarm(dismissKeyTips: Bool = true) {
             actionQueue.async {
                 let app = AXUIElementCreateApplication(pid)
                 let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                if hasExcelKeyTips(wins) || wins.contains(where: { isPopupMenuWindow($0) }) {
-                    postKeyToPid(53, pid: pid)
+                if hasExcelKeyTips(wins) {
+                    dismissExcelKeyTips(pid: pid)
+                } else if !activePopupWindows(in: wins).isEmpty {
+                    sendHiddenEscape()
                 }
                 closeShowPopovers(pid: pid)
             }
@@ -2977,9 +3899,67 @@ func disarm(dismissKeyTips: Bool = true) {
     }
 }
 
+var lastShortcutFinishedAt = Date.distantPast
+var replayingNavKey = false
+var recoveringStalledArrow = false
+var navKeySequence: UInt64 = 0
+var lastExcelWindowWidth: CGFloat = 0
+
+func activeNameBoxState(_ mainWin: AXUIElement) -> (value: String, enabled: Bool)? {
+    guard let nb = findNameBox(mainWin) else { return nil }
+    let val = ((attr(nb, kAXValueAttribute) as? String) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    let enabled = (attr(nb, kAXEnabledAttribute) as? Bool) ?? true
+    return (val, enabled)
+}
+
+func isSimpleCellRef(_ s: String) -> (col: String, row: Int)? {
+    guard !s.isEmpty, s.count <= 12 else { return nil }
+    var col = ""
+    var rowStr = ""
+    var seenDigit = false
+    for ch in s {
+        if ch.isASCII && ch.isUppercase && !seenDigit {
+            col.append(ch)
+        } else if ch.isASCII && ch.isNumber {
+            seenDigit = true
+            rowStr.append(ch)
+        } else {
+            return nil
+        }
+    }
+    guard !col.isEmpty, let row = Int(rowStr), row >= 1 else { return nil }
+    return (col, row)
+}
+
+func isAtWorksheetBoundary(cell: (col: String, row: Int), keycode: Int64) -> Bool {
+    switch keycode {
+    case 123: return cell.col == "A"
+    case 126: return cell.row == 1
+    case 124: return cell.col == "XFD"
+    case 125: return cell.row >= 1_048_576
+    default:  return false
+    }
+}
+
+func updateTrackedExcelWidth(pid: pid_t) {
+    let app = AXUIElementCreateApplication(pid)
+    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    if let main = activeStandardWindow(app, wins), let f = frameOf(main), f.width > 100 {
+        lastExcelWindowWidth = f.width
+    }
+}
+
 func finish(_ seq: String) {
     armed = false
+    optionTappedArmed = false
+    lastOpenedPopupCache = nil
     buffer = ""
+    lastShortcutFinishedAt = Date()
+    if let front = NSWorkspace.shared.frontmostApplication,
+       let bid = front.bundleIdentifier, targetApps.contains(bid) {
+        let pid = front.processIdentifier
+        actionQueue.async { updateTrackedExcelWidth(pid: pid) }
+    }
     print("[AltKeys] Executed \(seq)")
     setStatus("⌥ " + seq + " ✓")
     clearBadges()
@@ -3021,13 +4001,12 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
                 let pid = front.processIdentifier
                 baselineWindows = excelWindowCount(pid)
                 armed = true
+                optionTappedArmed = true
                 buffer = ""
                 armedAt = Date()
                 setStatus("⌥…")
                 clearBadges()
-                for d in [0.06, 0.18, 0.35] {
-                    refreshBadges(pid: pid, currentBuffer: "", after: d)
-                }
+                refreshBadges(pid: pid, currentBuffer: "", after: 0.25)
             }
         }
         return Unmanaged.passUnretained(event)
@@ -3036,6 +4015,9 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
     if type == .keyDown {
         if optionDown {
             let keycode = event.getIntegerValueField(.keyboardEventKeycode)
+        if !replayingNavKey {
+            navKeySequence &+= 1
+        }
             if (keycode == 4 || keycode == 45 || keycode == 38 || keycode == 35 || keycode == 46 || keycode == 0 || keycode == 15 || keycode == 13 || keycode == 32) && !armed { // 'H' (4), 'N' (45), 'J' (38), 'P' (35), 'M' (46), 'A' (0), 'R' (15), 'W' (13), or 'U' (32) pressed while holding Option
                 let tabLetter: String
                 switch keycode {
@@ -3051,6 +4033,7 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
                 }
                 otherKeyUsed = true
                 armed = true
+                optionTappedArmed = false
                 buffer = tabLetter
                 let pid = front.processIdentifier
                 baselineWindows = excelWindowCount(pid)
@@ -3089,12 +4072,15 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
         }
 
         let keycode = event.getIntegerValueField(.keyboardEventKeycode)
+        if !replayingNavKey {
+            navKeySequence &+= 1
+        }
         
         // Return/Enter key (36/76) while focused on ribbon ComboBox or Focus Cell Color picker: restore grid focus
         if keycode == 36 || keycode == 76 {
             let app = AXUIElementCreateApplication(front.processIdentifier)
             let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-            if wins.contains(where: { isPopupMenuWindow($0) && title($0) == "Focus Cell Color" }) {
+            if activePopupWindows(in: wins).contains(where: { title($0) == "Focus Cell Color" }) {
                 let pid = front.processIdentifier
                 DispatchQueue.global().asyncAfter(deadline: .now() + 0.12) {
                     closeShowPopovers(pid: pid)
@@ -3113,37 +4099,163 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
         // Navigation keys: Left (123), Right (124), Down (125), Up (126), Tab (48), Home (115), PageUp (116), End (119), PageDown (121)
         let isNavKey = (keycode >= 123 && keycode <= 126) || keycode == 48 || keycode == 115 || keycode == 116 || keycode == 119 || keycode == 121
         if isNavKey {
-            let app = AXUIElementCreateApplication(front.processIdentifier)
+            if replayingNavKey {
+                return Unmanaged.passUnretained(event)
+            }
+            let pid = front.processIdentifier
+            let app = AXUIElementCreateApplication(pid)
             let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-            let hasPopup = wins.contains { isPopupMenuWindow($0) }
+            let hasPopup = !activePopupWindows(in: wins).isEmpty
+            let hasDialog = hasBlockingDialog(wins)
+            var justResized = false
+            if let main = activeStandardWindow(app, wins), let f = frameOf(main), f.width > 100 {
+                if lastExcelWindowWidth > 100 && abs(f.width - lastExcelWindowWidth) > 20 {
+                    justResized = true
+                }
+                lastExcelWindowWidth = f.width
+            }
             if armed { disarm(dismissKeyTips: !hasPopup) }
-            if !hasPopup {
+            if !hasPopup && !hasDialog {
+                var needsGridRestore = false
+                var needsForceCycle = false
                 if let f = attr(app, kAXFocusedUIElementAttribute) {
                     let fe = f as! AXUIElement
                     let r = role(fe)
                     let d = ((attr(fe, kAXDescriptionAttribute) as? String) ?? "") + title(fe)
-                    // If focused on Content Area (cell grid), allow native navigation directly
-                    if r != "AXLayoutArea" {
-                        let isCellEditor = r == "AXTextArea" && (d.localizedCaseInsensitiveContains("formula") || d.localizedCaseInsensitiveContains("edit") || d.isEmpty)
-                        if !isCellEditor {
-                            restoreGridFocus(pid: front.processIdentifier, force: true)
+                    if r == "AXLayoutArea" {
+                        if justResized {
+                            // After resizing Excel from compact <-> wide, Excel can report AXLayoutArea while its Cocoa First Responder is orphaned!
+                            needsGridRestore = true
+                            needsForceCycle = true
+                        } else {
+                            needsGridRestore = false
                         }
+                    } else if r == "AXTextArea" && (d.localizedCaseInsensitiveContains("formula") || d.localizedCaseInsensitiveContains("edit") || d.isEmpty) {
+                        // Actively editing a cell / formula bar: let arrow keys move inside cell text normally
+                        needsGridRestore = false
+                    } else if r == "AXComboBox" && !d.localizedCaseInsensitiveContains("name box") {
+                        // Allow native arrows in visible Ribbon ComboBox (Font:, Font Size:, etc.), unless resize destroyed/collapsed it!
+                        let cbFrame = frameOf(fe)
+                        let collapsedOrGone = (cbFrame == nil || cbFrame!.width < 5 || cbFrame!.height < 5)
+                        if justResized || collapsedOrGone {
+                            needsGridRestore = true
+                            needsForceCycle = true
+                        } else {
+                            needsGridRestore = false
+                        }
+                    } else if r == "AXTextField" || (r == "AXComboBox" && d.localizedCaseInsensitiveContains("name box")) {
+                        // Focus trapped in Name Box after shortcut or window resize (or Up/Down/Tab which aren't text-caret arrows): escape cleanly!
+                        let nonTextCaretKey = (keycode == 125 || keycode == 126 || keycode == 48)
+                        if justResized || nonTextCaretKey || Date().timeIntervalSince(lastShortcutFinishedAt) < 10.0 {
+                            needsGridRestore = true
+                            needsForceCycle = true
+                        }
+                    } else {
+                        // Focus stuck on a Ribbon button (AXMenuButton/AXButton/AXCheckBox) or bare AXWindow
+                        needsGridRestore = true
+                        needsForceCycle = justResized
                     }
                 } else {
-                    restoreGridFocus(pid: front.processIdentifier, force: true)
+                    needsGridRestore = true
+                    needsForceCycle = justResized
+                }
+                if needsGridRestore {
+                    let navCode = CGKeyCode(keycode)
+                    var navFlags = event.flags
+                    if navCode >= 123 && navCode <= 126 {
+                        navFlags.insert(.maskNumericPad)
+                        navFlags.insert(.maskSecondaryFn)
+                    }
+                    let doCycle = needsForceCycle
+                    // Swallow raw racing arrow key so Ribbon/Name Box never eats it, restore grid focus cleanly, then replay via HID tap!
+                    actionQueue.async {
+                        closeShowPopovers(pid: pid)
+                        restoreGridFocus(pid: pid, force: true, forceNameBoxCycle: doCycle)
+                        usleep(12_000)
+                        replayingNavKey = true
+                        let src = CGEventSource(stateID: .hidSystemState)
+                        if let dn = CGEvent(keyboardEventSource: src, virtualKey: navCode, keyDown: true) {
+                            dn.flags = navFlags
+                            dn.post(tap: .cghidEventTap)
+                        }
+                        usleep(16_000)
+                        if let up = CGEvent(keyboardEventSource: src, virtualKey: navCode, keyDown: false) {
+                            up.flags = navFlags
+                            up.post(tap: .cghidEventTap)
+                        }
+                        usleep(25_000)
+                        replayingNavKey = false
+                    }
+                    return nil
+                }
+                // Active arrow-stall detector: macOS Excel sometimes reports AXLayoutArea even when the Name Box
+                // visibly holds the green keyboard focus ring or First Responder is orphaned after a resize!
+                // On healthy cells (0ms overhead, 0 injected keys), Name Box changes within ~10ms.
+                // If it stays frozen after 48ms (and not at a sheet edge or editing), unfreeze via Formula Bar -> Esc and replay!
+                let isPlainArrow = (keycode >= 123 && keycode <= 126) &&
+                    !event.flags.contains(.maskShift) &&
+                    !event.flags.contains(.maskCommand) &&
+                    !event.flags.contains(.maskControl) &&
+                    !event.flags.contains(.maskAlternate)
+                if isPlainArrow && !recoveringStalledArrow,
+                   let mainWin = activeStandardWindow(app, wins),
+                   let before = activeNameBoxState(mainWin),
+                   before.enabled,
+                   let cellBefore = isSimpleCellRef(before.value),
+                   !isAtWorksheetBoundary(cell: cellBefore, keycode: keycode) {
+                    let mySeq = navKeySequence
+                    let beforeVal = before.value
+                    let navCode = CGKeyCode(keycode)
+                    var navFlags = event.flags
+                    navFlags.insert(.maskNumericPad)
+                    navFlags.insert(.maskSecondaryFn)
+                    actionQueue.asyncAfter(deadline: .now() + 0.038) {
+                        guard navKeySequence == mySeq, !armed, !recoveringStalledArrow else { return }
+                        guard NSWorkspace.shared.frontmostApplication?.processIdentifier == pid else { return }
+                        let appNow = AXUIElementCreateApplication(pid)
+                        let winsNow = (attr(appNow, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                        if !activePopupWindows(in: winsNow).isEmpty || hasBlockingDialog(winsNow) { return }
+                        guard let mainNow = activeStandardWindow(appNow, winsNow),
+                              let after = activeNameBoxState(mainNow),
+                              after.enabled,
+                              after.value == beforeVal else { return }
+                        if let fNow = attr(appNow, kAXFocusedUIElementAttribute),
+                           role(fNow as! AXUIElement) == "AXTextArea" { return }
+                        recoveringStalledArrow = true
+                        closeShowPopovers(pid: pid)
+                        restoreGridFocus(pid: pid, force: true, forceNameBoxCycle: true)
+                        usleep(10_000)
+                        replayingNavKey = true
+                        let src = CGEventSource(stateID: .hidSystemState)
+                        if let dn = CGEvent(keyboardEventSource: src, virtualKey: navCode, keyDown: true) {
+                            dn.flags = navFlags
+                            dn.post(tap: .cghidEventTap)
+                        }
+                        usleep(14_000)
+                        if let up = CGEvent(keyboardEventSource: src, virtualKey: navCode, keyDown: false) {
+                            up.flags = navFlags
+                            up.post(tap: .cghidEventTap)
+                        }
+                        usleep(18_000)
+                        replayingNavKey = false
+                        recoveringStalledArrow = false
+                    }
                 }
             }
             return Unmanaged.passUnretained(event)
         }
 
-        // Escape key (53): Cancel shortcut, dismiss badges, and restore grid focus with ZERO BEEP!
+        // Escape key (53): Option A — 1x Esc closes ALL open popups + compact popovers cleanly and restores grid focus with ZERO BEEP!
         if keycode == 53 {
+            if replayingNavKey {
+                return Unmanaged.passUnretained(event)
+            }
             let wasArmed = armed
             let wasRibbon = buffer.hasPrefix("H") || buffer.hasPrefix("N") || buffer.hasPrefix("J") || buffer.hasPrefix("P") || buffer.hasPrefix("M") || buffer.hasPrefix("A") || buffer.hasPrefix("R") || buffer.hasPrefix("W") || buffer.hasPrefix("U")
             let pid = front.processIdentifier
             let app = AXUIElementCreateApplication(pid)
             let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-            let hasPopup = wins.contains { isPopupMenuWindow($0) }
+            let hasPopup = !activePopupWindows(in: wins).isEmpty
             let hasShowPop = wins.contains { subrole($0) == "AXStandardWindow" && hasShowPopover($0) }
             let hasDialog = wins.contains {
                 (role($0) == "AXWindow" && (subrole($0) == "AXDialog" || subrole($0) == "AXSystemDialog")) ||
@@ -3155,53 +4267,80 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
             }
             
             if hasDialog {
-                // If a real modal dialog is open (e.g. Format Cells), forward Escape natively so dialog closes!
+                // Real modal dialog is open (e.g. Format Cells): forward Escape natively so dialog closes cleanly!
                 return Unmanaged.passUnretained(event)
             } else if hasPopup {
-                // An Excel popup menu or dropdown is open: post 1 Escape to close it!
-                postKeyToPid(53, pid: pid)
-                DispatchQueue.global().asyncAfter(deadline: .now() + 0.08) {
+                // Floating dropdown/gallery (Shading, Borders, Font Color, Insert, Delete, Format, etc.) is open:
+                // Pass the user's REAL physical Escape straight through to Excel's modal popup event loop (closes immediately with ZERO beep!),
+                // then cleanly dismiss any nested parent dropdown + parent collapsed AXPopover (Option A: 1x Esc closes everything!)
+                lastGridRestoreAt = Date()
+                actionQueue.asyncAfter(deadline: .now() + 0.065) {
+                    let appAfter = AXUIElementCreateApplication(pid)
+                    let winsAfter = (attr(appAfter, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                    if !activePopupWindows(in: winsAfter).isEmpty {
+                        // Nested 2-level submenu (e.g. Conditional Formatting -> Highlight Cells Rules): close parent dropdown too
+                        sendHiddenEscape()
+                        usleep(45_000)
+                    }
                     closeShowPopovers(pid: pid)
-                    restoreGridFocus(pid: pid, force: true)
+                    usleep(35_000)
+                    restoreGridFocus(pid: pid)
                 }
-                return nil // Swallow event so Excel never receives an extra/unhandled Escape to beep!
+                return Unmanaged.passUnretained(event)
             } else if hasShowPop {
-                if hasExcelKeyTips(wins) {
-                    postKeyToPid(53, pid: pid)
-                }
-                closeShowPopovers(pid: pid)
-                DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-                    restoreGridFocus(pid: pid, force: true)
+                // Only a collapsed ribbon group AXPopover (Font, Alignment, Number, Cells, etc.) is open:
+                // Close via AXCancel directly (ZERO synthetic Escape -> 100% ZERO beep!) and restore grid focus silently.
+                lastGridRestoreAt = Date()
+                actionQueue.async {
+                    if hasExcelKeyTips(wins) {
+                        dismissExcelKeyTips(pid: pid)
+                    }
+                    closeShowPopovers(pid: pid)
+                    usleep(40_000)
+                    restoreGridFocus(pid: pid)
                 }
                 return nil
             } else if wasArmed && wasRibbon {
-                // KeyTips badges are showing on ribbon: post 1 Escape to dismiss native KeyTips if active!
-                if hasExcelKeyTips(wins) {
-                    postKeyToPid(53, pid: pid)
+                // KeyTips badges are showing on ribbon: dismiss all levels of native KeyTips cleanly!
+                lastGridRestoreAt = Date()
+                actionQueue.async {
+                    if hasExcelKeyTips(wins) {
+                        dismissExcelKeyTips(pid: pid)
+                    }
+                    restoreGridFocus(pid: pid)
                 }
-                DispatchQueue.global().asyncAfter(deadline: .now() + 0.05) {
-                    restoreGridFocus(pid: pid, force: true)
-                }
-                return nil // Swallow event to avoid duplicate Escape beep!
+                return nil
             } else {
-                // No popup and no KeyTips.
-                // Check if user was editing a cell/formula bar:
+                // No popup, no popover, and no KeyTips.
                 if !wasArmed, let curFocus = attr(app, kAXFocusedUIElementAttribute) {
                     let fe = curFocus as! AXUIElement
                     let r = role(fe)
                     let d = ((attr(fe, kAXDescriptionAttribute) as? String) ?? "") + title(fe)
                     let isCellEditing = (r == "AXTextArea" && (d.localizedCaseInsensitiveContains("formula") || d.localizedCaseInsensitiveContains("edit") || d.isEmpty)) || ((r == "AXGroup" || r == "AXUnknown") && d.isEmpty)
                     if isCellEditing {
-                        // User is actively editing a cell or Note/Shape object: forward Escape natively to exit edit without beep
                         return Unmanaged.passUnretained(event)
                     }
-                    if r != "AXLayoutArea" {
-                        restoreGridFocus(pid: pid, force: true)
+                    // macOS Excel can report AXLayoutArea even while Name Box visibly holds the green focus ring.
+                    // Run Formula Bar -> Escape recovery if not on grid OR if bare Esc hasn't already restored grid in the last 1.2s
+                    // (throttled so rapid repeated Esc presses never queue redundant cycles onto actionQueue!).
+                    let needsUnstick = (r != "AXLayoutArea") || (Date().timeIntervalSince(lastGridRestoreAt) > 1.2)
+                    if needsUnstick {
+                        lastGridRestoreAt = Date()
+                        actionQueue.async {
+                            if !armed {
+                                restoreGridFocus(pid: pid, force: true, forceNameBoxCycle: true)
+                            }
+                        }
                     }
                 } else if wasArmed {
-                    restoreGridFocus(pid: pid, force: true)
+                    lastGridRestoreAt = Date()
+                    actionQueue.async {
+                        if !armed {
+                            restoreGridFocus(pid: pid, force: true)
+                        }
+                    }
                 }
-                // SWALLOW Escape on the grid to prevent macOS/Excel from playing alert beep!
+                // Swallow bare Escape on grid to prevent macOS/Excel alert beep!
                 return nil
             }
         }
@@ -3226,136 +4365,145 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
 
         guard ch.count == 1, ch.first!.isLetter || ch.first!.isNumber else {
             if keycode == 36 || keycode == 76 { // Return or Enter key
-                if buffer == "HW" {
-                    finish("HW")
+                let enterCanon = canonicalBuffer(buffer)
+                if enterCanon == "HW" {
+                    finish(buffer)
                     run(.pressAX("Wrap Text"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "HU" {
-                    finish("HU")
+                } else if enterCanon == "HU" {
+                    finish(buffer)
                     run(.pressAX("Sum"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "HM" {
-                    finish("HM")
+                } else if enterCanon == "HM" {
+                    finish(buffer)
                     run(.pressAX("Merge & Center"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "HB" {
-                    finish("HB")
+                } else if enterCanon == "HB" {
+                    finish(buffer)
                     run(.pressAX("Bottom Border"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "JIE" {
-                    finish("JIE")
+                } else if enterCanon == "HI" {
+                    finish(buffer)
+                    run(.pressAX("Insert > Insert Cells..."), pid: front.processIdentifier)
+                    return nil
+                } else if enterCanon == "HD" {
+                    finish(buffer)
+                    run(.pressAX("Delete > Delete Cells..."), pid: front.processIdentifier)
+                    return nil
+                } else if enterCanon == "JIE" {
+                    finish(buffer)
                     run(.pressAX("Eraser > Stroke Eraser"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "JIA" {
-                    finish("JIA")
+                } else if enterCanon == "JIA" {
+                    finish(buffer)
                     run(.pressAX("Add > Pen"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "PTH" {
-                    finish("PTH")
+                } else if enterCanon == "PTH" {
+                    finish(buffer)
                     run(.pressAX("Themes > Office"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "PM" {
-                    finish("PM")
+                } else if enterCanon == "PM" {
+                    finish(buffer)
                     run(.pressAX("Margins > Normal"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "PO" {
-                    finish("PO")
+                } else if enterCanon == "PO" {
+                    finish(buffer)
                     run(.pressAX("PageOrientation > Portrait"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "PR" {
-                    finish("PR")
+                } else if enterCanon == "PR" {
+                    finish(buffer)
                     run(.pressAX("Print Area > Set Print Area"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "PB" {
-                    finish("PB")
+                } else if enterCanon == "PB" {
+                    finish(buffer)
                     run(.pressAX("Breaks > Insert Page Break"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "MU" {
-                    finish("MU")
+                } else if enterCanon == "MU" {
+                    finish(buffer)
                     run(.pressAX("FormulasAutoSum > Sum"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "MM" {
-                    finish("MM")
+                } else if enterCanon == "MM" {
+                    finish(buffer)
                     run(.pressAX("Define Name > Define Name..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "MA" {
-                    finish("MA")
+                } else if enterCanon == "MA" {
+                    finish(buffer)
                     run(.pressAX("Remove Arrows > Remove Arrows"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "MK" {
-                    finish("MK")
+                } else if enterCanon == "MK" {
+                    finish(buffer)
                     run(.pressAX("Error Checking > Error Checking..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "MX" {
-                    finish("MX")
+                } else if enterCanon == "MX" {
+                    finish(buffer)
                     run(.pressAX("Calculation Options > Automatic"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "APN" {
-                    finish("APN")
+                } else if enterCanon == "APN" {
+                    finish(buffer)
                     run(.pressAX("Get Data (Power Query) > Get Data (Power Query)..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "AF1" {
-                    finish("AF1")
+                } else if enterCanon == "AF1" {
+                    finish(buffer)
                     run(.pressAX("DataFromPicture > Picture From File..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "AR" {
-                    finish("AR")
+                } else if enterCanon == "AR" {
+                    finish(buffer)
                     run(.pressAX("Refresh All > Refresh All"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "AV1" {
-                    finish("AV1")
+                } else if enterCanon == "AV1" {
+                    finish(buffer)
                     run(.pressAX("Data Validation > Data Validation..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "AW" {
-                    finish("AW")
+                } else if enterCanon == "AW" {
+                    finish(buffer)
                     run(.pressAX("What-If Analysis > Scenario Manager..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "AG" {
-                    finish("AG")
+                } else if enterCanon == "AG" {
+                    finish(buffer)
                     run(.pressAX("Group > Group..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "AU" {
-                    finish("AU")
+                } else if enterCanon == "AU" {
+                    finish(buffer)
                     run(.pressAX("Ungroup > Ungroup..."), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "RA" {
-                    finish("RA")
+                } else if enterCanon == "RA" {
+                    finish(buffer)
                     run(.pressAX("Check Accessibility > Check Accessibility"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "RT" {
-                    finish("RT")
+                } else if enterCanon == "RT" {
+                    finish(buffer)
                     run(.pressAX("ReviewNotes > New Note"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "RR" {
-                    finish("RR")
+                } else if enterCanon == "RR" {
+                    finish(buffer)
                     run(.pressAX("Restrict Permission > No Restrictions"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "RH2" {
-                    finish("RH2")
+                } else if enterCanon == "RH2" {
+                    finish(buffer)
                     run(.pressAX("Hide Ink > Hide Ink"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "WZSE1" {
-                    finish("WZSE1")
+                } else if enterCanon == "WZSE1" || enterCanon == "WE" {
+                    finish(buffer)
                     run(.pressAX("Focus Cell > Focus Cell"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "WF" {
-                    finish("WF")
+                } else if enterCanon == "WF" {
+                    finish(buffer)
                     run(.pressAX("Freeze Panes > Freeze Panes"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "WW" {
-                    finish("WW")
+                } else if enterCanon == "WW" {
+                    finish(buffer)
                     switchExcelWindowByKey(pid: front.processIdentifier, key: "1")
                     return nil
-                } else if buffer == "WZM" {
-                    finish("WZM")
+                } else if enterCanon == "WZM" {
+                    finish(buffer)
                     run(.pressAX("MacrosPopover > View Macros"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "UN" {
-                    finish("UN")
+                } else if enterCanon == "UN" {
+                    finish(buffer)
                     run(.pressAX("New Script > Create in Code Editor"), pid: front.processIdentifier)
                     return nil
-                } else if buffer == "UV" {
-                    finish("UV")
+                } else if enterCanon == "UV" {
+                    finish(buffer)
                     run(.pressAX("View Scripts > Recent Scripts"), pid: front.processIdentifier)
                     return nil
                 }
@@ -3389,35 +4537,47 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
                 case "W": tabName = "View";        vk = 13
                 default:  tabName = "Automate";    vk = 32
                 }
+                let viaOptionTap = optionTappedArmed
                 actionQueue.async {
                     let app = AXUIElementCreateApplication(pid)
-                    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                    if let main = activeStandardWindow(app, wins) {
-                        commitCellEditIfNeeded(main)
+                    var didCommit = false
+                    if let main = activeMainWindowFast(app) {
+                        didCommit = commitCellEditIfNeeded(main)
+                        if !didCommit { lastCellCommitCheckAt = Date() }
                     }
-                    let winsAfter = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                    if hasExcelKeyTips(winsAfter) && armed && buffer.hasPrefix(buf) {
+                    // Fast 1ms WindowServer KeyTip check avoids blocking 120ms+ on kAXWindowsAttribute before posting the tab key!
+                    if viaOptionTap && !didCommit && excelWindowCount(pid) > baselineWindows && armed && buffer.hasPrefix(buf) {
                         postKeyToPid(vk, pid: pid)
                     } else {
-                        selectRibbonTab(pid: pid, name: tabName)
-                    }
-                }
-                if buf == "H" || buf == "N" {
-                    for d in [0.08, 0.18, 0.30] {
-                        refreshBadges(pid: pid, currentBuffer: buf, after: d)
+                        let winsAfter = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                        if hasExcelKeyTips(winsAfter) && armed && buffer.hasPrefix(buf) {
+                            postKeyToPid(vk, pid: pid)
+                        } else {
+                            selectRibbonTab(pid: pid, name: tabName, skipCommit: true)
+                            if buf == "H" || buf == "N" {
+                                refreshBadgesNow(pid: pid, currentBuffer: buf)
+                                refreshBadges(pid: pid, currentBuffer: buf, after: 0.15)
+                            }
+                        }
                     }
                 }
                 return nil
             } else if buf == "J" {
+                let viaOptionTap = optionTappedArmed
                 actionQueue.async {
                     let app = AXUIElementCreateApplication(pid)
-                    let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                    if let main = activeStandardWindow(app, wins) {
-                        commitCellEditIfNeeded(main)
+                    var didCommit = false
+                    if let main = activeMainWindowFast(app) {
+                        didCommit = commitCellEditIfNeeded(main)
+                        if !didCommit { lastCellCommitCheckAt = Date() }
                     }
-                    let winsAfter = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                    if hasExcelKeyTips(winsAfter) && armed && buffer.hasPrefix("J") {
+                    if viaOptionTap && !didCommit && excelWindowCount(pid) > baselineWindows && armed && buffer.hasPrefix("J") {
                         postKeyToPid(38, pid: pid) // J
+                    } else {
+                        let winsAfter = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                        if hasExcelKeyTips(winsAfter) && armed && buffer.hasPrefix("J") {
+                            postKeyToPid(38, pid: pid) // J
+                        }
                     }
                 }
                 return nil
@@ -3429,83 +4589,106 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
             }
         }
         
-        // Directly trigger menu/submenu opening via Accessibility on serialized actionQueue so event tap never stalls
+        // Directly trigger collapsed group popovers and menus via Accessibility on serialized actionQueue so event tap never stalls
+        let canon = canonicalBuffer(buf)
         actionQueue.async {
-            if buf == "HO" {
+            if isCollapsedGroupPrefix(buf) {
+                clearBadges()
+                let app = AXUIElementCreateApplication(pid)
+                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                if hasExcelKeyTips(wins) && armed && buffer.hasPrefix(buf) {
+                    postKeyToPid(6, pid: pid) // Z — highlights native Z* collapsed-group KeyTips (ZC, ZA, ZE, ZW, ZO, etc.)
+                }
+            } else if let grp = collapsedGroups[buf] {
+                clearBadges()
+                let app = AXUIElementCreateApplication(pid)
+                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                // Dismiss native KeyTips BEFORE opening the collapsed AXPopover via AXShowMenu!
+                // Opening via AXShowMenu (non-KeyTip-owned) guarantees:
+                //   1) All buttons inside Font/Cells/Alignment/Number stay 100% VISIBLE behind Borders/Shading/Font Color (never blank!),
+                //   2) Alt+H+ZF+FF focuses Font: directly with ZERO double pop-up animation,
+                //   3) Alt+H+ZN+K executes & closes smoothly in 1 step with ZERO stutter,
+                //   4) Completing actions or pressing 1x Esc returns focus natively to Content Area with ZERO beep!
+                if hasExcelKeyTips(wins) {
+                    dismissExcelKeyTips(pid: pid)
+                }
+                _ = openRibbonPopover(pid: pid, buttonTitle: grp.group, tab: grp.tab)
+                refreshBadges(pid: pid, currentBuffer: buf, after: 0.02)
+            } else if canon == "HO" {
                 openRibbonMenu(pid: pid, name: "Format")
-            } else if buf == "HI" {
+            } else if canon == "HI" {
                 openRibbonMenu(pid: pid, name: "Insert")
-            } else if buf == "HD" {
+            } else if canon == "HD" {
                 openRibbonMenu(pid: pid, name: "Delete")
-            } else if buf == "HOU" {
+            } else if canon == "HOU" {
                 _ = pressAXNamedItem(pid: pid, name: "Hide & Unhide")
-            } else if buf == "HL" {
+            } else if canon == "HL" {
                 openRibbonMenu(pid: pid, name: "Conditional Formatting")
-            } else if buf == "HLH" {
+            } else if canon == "HLH" {
                 _ = pressAXNamedItem(pid: pid, name: "Highlight Cells Rules")
-            } else if buf == "HLT" {
+            } else if canon == "HLT" {
                 _ = pressAXNamedItem(pid: pid, name: "Top/Bottom Rules")
-            } else if buf == "HLC" {
+            } else if canon == "HLC" {
                 _ = pressAXNamedItem(pid: pid, name: "Clear Rules")
-            } else if buf == "HLD" {
+            } else if canon == "HLD" {
                 _ = pressAXNamedItem(pid: pid, name: "Data Bars")
-            } else if buf == "HLS" {
+            } else if canon == "HLS" {
                 _ = pressAXNamedItem(pid: pid, name: "Color Scales")
-            } else if buf == "HLI" {
+            } else if canon == "HLI" {
                 _ = pressAXNamedItem(pid: pid, name: "Icon Sets")
-            } else if buf == "HB" {
+            } else if canon == "HB" {
                 openRibbonMenu(pid: pid, name: "Borders")
-            } else if buf == "HH" {
+            } else if canon == "HH" {
                 openRibbonMenu(pid: pid, name: "Shading")
-            } else if buf == "HM" {
+            } else if canon == "HM" {
                 openRibbonMenu(pid: pid, name: "Merge & Center")
-            } else if buf == "HU" {
+            } else if canon == "HU" {
                 openRibbonMenu(pid: pid, name: "AutoSum")
-            } else if buf == "HS" {
+            } else if canon == "HS" {
                 openRibbonMenu(pid: pid, name: "Sort & Filter")
-            } else if buf == "HE" || buf == "HEE" {
+            } else if canon == "HE" || canon == "HEE" {
                 openRibbonMenu(pid: pid, name: "Clear")
-            } else if buf == "HFD" {
+            } else if canon == "HFD" {
                 openRibbonMenu(pid: pid, name: "Find & Select")
-            } else if buf == "HFQ" {
+            } else if canon == "HFQ" {
                 openRibbonMenu(pid: pid, name: "Orientation")
-            } else if buf == "HT" {
+            } else if canon == "HT" {
                 openRibbonMenu(pid: pid, name: "Format as Table")
-            } else if buf == "HJ" {
+            } else if canon == "HJ" {
                 openRibbonMenu(pid: pid, name: "Cell Styles")
-            } else if buf == "HW" {
+            } else if canon == "HW" {
                 openRibbonMenu(pid: pid, name: "Wrap Text")
-            } else if buf == "HFC" {
+            } else if canon == "HFC" {
                 openRibbonMenu(pid: pid, name: "Font Color")
-            } else if buf == "HFI" {
+            } else if canon == "HFI" {
                 openRibbonMenu(pid: pid, name: "Fill")
-            } else if buf == "H3" {
+            } else if canon == "H3" {
                 openRibbonMenu(pid: pid, name: "Underline")
-            } else if buf == "NFR" {
+            } else if canon == "NFR" {
                 openRibbonMenu(pid: pid, name: "Forms", tab: "Insert")
-            } else if buf == "NF1" {
+            } else if canon == "NF1" {
                 openRibbonMenu(pid: pid, name: "From Picture", tab: "Insert")
-            } else if buf == "NP1" {
+            } else if canon == "NP1" {
                 openRibbonMenu(pid: pid, name: "Pictures", tab: "Insert")
-            } else if buf == "NP1C" || buf == "NP1I" {
+            } else if canon == "NP1C" || canon == "NP1I" {
                 openRibbonMenu(pid: pid, name: "Pictures", tab: "Insert")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "Pictures > Place in Cell") { break }
                     usleep(25_000)
                 }
-            } else if buf == "NP1O" || buf == "NP1V" {
+            } else if canon == "NP1O" || canon == "NP1V" {
                 openRibbonMenu(pid: pid, name: "Pictures", tab: "Insert")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "Pictures > Place over Cells") { break }
                     usleep(25_000)
                 }
-            } else if buf == "NS3" {
+            } else if canon == "NS3" {
                 openRibbonMenu(pid: pid, name: "3D Models", tab: "Insert")
-            } else if buf == "NM" {
+            } else if canon == "NM" {
                 openRibbonMenu(pid: pid, name: "SmartArt", tab: "Insert")
-            } else if buf == "NY5" {
+            } else if canon == "NY5" {
                 openRibbonMenu(pid: pid, name: "Sparklines", tab: "Insert")
-            } else if buf == "JI" {
+            } else if canon == "JI" {
                 clearBadges()
                 let app = AXUIElementCreateApplication(pid)
                 let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
@@ -3514,200 +4697,192 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
                 } else {
                     selectRibbonTab(pid: pid, name: "Draw")
                 }
-            } else if buf == "JIE" {
+            } else if canon == "JIE" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Eraser", tab: "Draw")
-            } else if buf == "JIA" {
+            } else if canon == "JIA" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Add", tab: "Draw")
-            } else if buf == "PTH" {
+            } else if canon == "PTH" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Themes", tab: "Page Layout")
-            } else if buf == "PM" {
+            } else if canon == "PM" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Margins", tab: "Page Layout")
-            } else if buf == "PO" {
+            } else if canon == "PO" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "PageOrientation", tab: "Page Layout")
-            } else if buf == "PR" {
+            } else if canon == "PR" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Print Area", tab: "Page Layout")
-            } else if buf == "PB" {
+            } else if canon == "PB" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Breaks", tab: "Page Layout")
-            } else if buf == "MU" {
+            } else if canon == "MU" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "FormulasAutoSum", tab: "Formulas")
-            } else if buf == "MR" {
+            } else if canon == "MR" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Recently Used", tab: "Formulas")
-            } else if buf == "MI" {
+            } else if canon == "MI" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Financial", tab: "Formulas")
-            } else if buf == "ML" {
+            } else if canon == "ML" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Logical", tab: "Formulas")
-            } else if buf == "MT" {
+            } else if canon == "MT" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Text", tab: "Formulas")
-            } else if buf == "ME" {
+            } else if canon == "ME" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Date & Time", tab: "Formulas")
-            } else if buf == "MO" {
+            } else if canon == "MO" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Lookup & Reference", tab: "Formulas")
-            } else if buf == "MG" {
+            } else if canon == "MG" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Math & Trig", tab: "Formulas")
-            } else if buf == "MQ" {
+            } else if canon == "MQ" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "More Functions", tab: "Formulas")
-            } else if buf == "MQS" {
+            } else if canon == "MQS" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "More Functions", tab: "Formulas")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "More Functions > Statistical") { break }
                     usleep(25_000)
                 }
-            } else if buf == "MQE" {
+            } else if canon == "MQE" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "More Functions", tab: "Formulas")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "More Functions > Engineering") { break }
                     usleep(25_000)
                 }
-            } else if buf == "MQC" {
+            } else if canon == "MQC" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "More Functions", tab: "Formulas")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "More Functions > Cube") { break }
                     usleep(25_000)
                 }
-            } else if buf == "MQI" {
+            } else if canon == "MQI" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "More Functions", tab: "Formulas")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "More Functions > Information") { break }
                     usleep(25_000)
                 }
-            } else if buf == "MQM" || buf == "MQO" {
+            } else if canon == "MQM" || canon == "MQO" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "More Functions", tab: "Formulas")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "More Functions > Compatibility") { break }
                     usleep(25_000)
                 }
-            } else if buf == "MQW" {
+            } else if canon == "MQW" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "More Functions", tab: "Formulas")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "More Functions > Web") { break }
                     usleep(25_000)
                 }
-            } else if buf == "MM" {
+            } else if canon == "MM" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Define Name", tab: "Formulas")
-            } else if buf == "MA" {
+            } else if canon == "MA" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Remove Arrows", tab: "Formulas")
-            } else if buf == "MK" {
+            } else if canon == "MK" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Error Checking", tab: "Formulas")
-            } else if buf == "MX" {
+            } else if canon == "MX" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Calculation Options", tab: "Formulas")
-            } else if buf == "MXC" || buf == "MXV" {
+            } else if canon == "MXC" || canon == "MXV" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Calculation Options", tab: "Formulas")
                 for _ in 0..<10 {
                     if pressAXNamedItem(pid: pid, name: "Calculation Options > Compatibility Version") { break }
                     usleep(25_000)
                 }
-            } else if buf == "APN" {
+            } else if canon == "APN" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Get Data (Power Query)", tab: "Data")
-            } else if buf == "AF1" {
+            } else if canon == "AF1" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "DataFromPicture", tab: "Data")
-            } else if buf == "AR" {
+            } else if canon == "AR" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Refresh All", tab: "Data")
-            } else if buf == "AV1" {
+            } else if canon == "AV1" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Data Validation", tab: "Data")
-            } else if buf == "AW" {
+            } else if canon == "AW" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "What-If Analysis", tab: "Data")
-            } else if buf == "AG" {
+            } else if canon == "AG" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Group", tab: "Data")
-            } else if buf == "AU" {
+            } else if canon == "AU" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Ungroup", tab: "Data")
-            } else if buf == "RA" {
+            } else if canon == "RA" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Check Accessibility", tab: "Review")
-            } else if buf == "RT" {
+            } else if canon == "RT" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "ReviewNotes", tab: "Review")
-            } else if buf == "RR" {
+            } else if canon == "RR" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Restrict Permission", tab: "Review")
-            } else if buf == "RH2" {
+            } else if canon == "RH2" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Hide Ink", tab: "Review")
-            } else if buf == "WZ" {
-                clearBadges()
-                let app = AXUIElementCreateApplication(pid)
-                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                if hasExcelKeyTips(wins) && armed && buffer.hasPrefix("WZ") {
-                    postKeyToPid(6, pid: pid) // Z
-                }
-            } else if buf == "WZS" {
-                clearBadges()
-                let app = AXUIElementCreateApplication(pid)
-                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                if hasExcelKeyTips(wins) && armed && buffer.hasPrefix("WZS") {
-                    postKeyToPid(1, pid: pid) // S — opens Show popover with native Excel KeyTips (K, R1, VG, VF, VH, VI, E1)
-                } else {
-                    openShowPopover(pid: pid)
-                }
-            } else if buf == "WZSE1" {
+            } else if canon == "WZSE1" || canon == "WE" {
                 clearBadges()
                 openFocusCellMenu(pid: pid)
-            } else if buf == "WZM" {
-                clearBadges()
-                let app = AXUIElementCreateApplication(pid)
-                let wins = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
-                if hasExcelKeyTips(wins) && armed && buffer.hasPrefix("WZM") {
-                    postKeyToPid(46, pid: pid) // M — opens Macros popover once with native Excel KeyTips (PM, R2, U2), zero blinking!
-                } else {
-                    openMacrosPopover(pid: pid)
-                }
-            } else if buf == "WF" {
+            } else if canon == "WF" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Freeze Panes", tab: "View")
-            } else if buf == "WW" {
+            } else if canon == "WW" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "Switch Windows", tab: "View")
-            } else if buf == "UN" {
+            } else if canon == "UN" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "New Script", tab: "Automate")
-            } else if buf == "UV" {
+            } else if canon == "UV" {
                 clearBadges()
                 openRibbonMenu(pid: pid, name: "View Scripts", tab: "Automate")
             }
-        }
-        
-        for d in [0.04, 0.12, 0.25, 0.45, 0.8, 1.2] {
-            refreshBadges(pid: pid, currentBuffer: buf, after: d)
+            // Immediately render badges synchronously right after menu/popover open completes,
+            // retrying briefly ONLY when a popup/popover is actually open and Excel is still laying out its items.
+            var drewBadges = refreshBadgesNow(pid: pid, currentBuffer: buf)
+            if !drewBadges && armed && buffer == buf {
+                let appCheck = AXUIElementCreateApplication(pid)
+                let winsCheck = (attr(appCheck, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+                if collapsedGroups[buf] != nil || !activePopupWindows(in: winsCheck).isEmpty {
+                    for _ in 0..<3 {
+                        usleep(30_000)
+                        if !armed || buffer != buf { break }
+                        if refreshBadgesNow(pid: pid, currentBuffer: buf) {
+                            drewBadges = true
+                            break
+                        }
+                    }
+                }
+            }
+            if !drewBadges {
+                refreshBadges(pid: pid, currentBuffer: buf, after: 0.10)
+                refreshBadges(pid: pid, currentBuffer: buf, after: 0.25)
+            }
         }
 
-        // Dynamic Switch Windows (Alt + W + W -> 1..N based on exact open Excel windows)
-        if buffer == "WW" {
+        // Dynamic Switch Windows (Alt + W + W -> 1..N, and compact Alt + W + ZW + W -> 1..N)
+        if canon == "WW" {
             return nil
-        } else if buffer.hasPrefix("WW") {
-            let subKey = String(buffer.dropFirst(2))
+        } else if canon.hasPrefix("WW") {
+            let subKey = String(canon.dropFirst(2))
             let validKeys = validSwitchWindowsKeys(pid: pid)
             let exactMatch = validKeys.contains { $0.caseInsensitiveCompare(subKey) == .orderedSame }
             let extendable = validKeys.contains { $0.count > subKey.count && $0.uppercased().hasPrefix(subKey.uppercased()) }
@@ -3718,23 +4893,30 @@ let callback: CGEventTapCallBack = { _, type, event, _ in
             } else if exactMatch || extendable {
                 return nil
             } else {
-                // Non-existent window shortcut: ignore invalid key and keep Switch Windows open at "WW"
-                buffer = "WW"
-                setStatus("⌥ WW")
+                // Non-existent window shortcut: ignore invalid key and keep Switch Windows open
+                let basePrefix = buffer.hasPrefix("WZWW") ? "WZWW" : "WW"
+                buffer = basePrefix
+                setStatus("⌥ " + basePrefix)
                 return nil
             }
         }
 
-        if let action = sequences[buffer] {
-            let extendable = sequences.keys.contains { $0.count > buffer.count && $0.hasPrefix(buffer) }
+        // Wait if buffer is a collapsed-group opener or strict prefix of a renumbered alias (e.g. "HZC", "HZCD", "HZAM", "HZES")
+        if collapsedGroups[buffer] != nil || isCollapsedGroupPrefix(buffer) ||
+           collapsedPrefixAliases.contains(where: { $0.from.count > buffer.count && $0.from.hasPrefix(buffer) }) {
+            return nil
+        }
+
+        if let action = sequences[canon] {
+            let extendable = sequences.keys.contains { $0.count > canon.count && $0.hasPrefix(canon) }
             if !extendable {
                 finish(buffer)
                 run(action, pid: pid)
                 return nil
             }
             return nil // Swallow intermediate completed key if extendable
-        } else if sequences.keys.contains(where: { $0.hasPrefix(buffer) }) {
-            // Buffer is a valid prefix of an existing sequence (e.g. "HL", "HLH", "HO", "HI", "HD", etc.)
+        } else if isValidBufferPrefix(buffer) {
+            // Buffer is a valid prefix of an existing sequence (e.g. "HL", "HO", "HZCD1", "WZWF", etc.)
             // Swallow key event so Excel never receives raw keystrokes or emits alert beeps
             return nil
         } else {

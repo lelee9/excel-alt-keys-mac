@@ -10,7 +10,7 @@
 
 <p align="center">
   <a href="https://github.com/lelee9/excel-alt-keys-mac/releases/latest/download/AltKeysLite_Mac_Universal.zip">
-    <img src="https://img.shields.io/badge/Download-Universal_macOS_App_(v1.0.0)-2ea44f?style=for-the-badge&logo=apple&logoColor=white" alt="Download Universal macOS App" />
+    <img src="https://img.shields.io/badge/Download-Universal_macOS_App_(v1.1.0)-2ea44f?style=for-the-badge&logo=apple&logoColor=white" alt="Download Universal macOS App" />
   </a>
 </p>
 
@@ -23,11 +23,19 @@
 
 ---
 
-`AltKeysLite` is a lightweight, **100% offline**, single-file native macOS menu bar utility written in Swift. Press `Option (⌥)` in Microsoft Excel for Mac just like pressing `Alt` on Windows — floating KeyTip badges appear over the Excel ribbon and menus, letting you navigate and trigger commands at full keyboard speed.
+`AltKeysLite` is a lightweight, **100% offline**, single-file native macOS menu bar utility written in Swift. Press `Option (⌥)` in Microsoft Excel for Mac just like pressing `Alt` on Windows — floating KeyTip badges appear over the Excel ribbon and menus, letting you navigate and trigger commands at full keyboard speed across **any window size or monitor setup**.
 
 <p align="center">
   <img src="./AltKeysLite_Live_Demo.gif" alt="AltKeysLite Live Demo on Mac Excel" width="100%" />
 </p>
+
+## What's New in `v1.1.0` — Responsive Window & Multi-Monitor Engine
+- **Works at Every Window Size (Split-Screen, Compact, Normal, & Ultra-Wide)**: Dynamically inspects the active Excel window's live Accessibility tree — zero hardcoded pixel assumptions, so resizing windows, opening multiple side-by-side workbooks, changing display scaling, or using external / ultra-wide monitors works seamlessly.
+- **Dual-Path Compact Ribbon Support Across All 9 Tabs**:
+  - **Follow visible `Z*` KeyTips** when Excel collapses ribbon groups (`Alt + H + ZC + D1` -> `D`/`R`/`C`/`S`, `Alt + H + ZA + M1`, `Alt + H + ZE + S2`, `Alt + W + ZW + F`, `Alt + A + ZO + G1`, etc.), **OR**
+  - **Use standard muscle-memory shortcuts** (`Alt + H + O + I`, `Alt + H + D + R`, `Alt + H + B + A`, `Alt + W + F + F`, `Alt + A + V1 + V`) and `AltKeysLite` automatically unwraps the collapsed group behind the scenes!
+- **Ultra-Wide & Tiny Window Support**: Full direct support when `View -> Show` and `View -> Macros` expand on ultra-wide displays (`Alt + W + E` Focus Cell, `Alt + W + PM` View Macros, `Alt + W + VG` Gridlines), plus automatic overflow tab switching when windows shrink below `560px`.
+- **Dynamic Table Row/Column Shortcuts (`Insert` / `Delete`)**: Live Accessibility-aligned badges for `I`/`D`, `R`, `C`, `S`, plus `T` (Table Rows) and `L` (Table Columns) appearing automatically whenever your cursor is inside an Excel Table.
 
 ## Feedback & Suggestions
 
@@ -60,6 +68,7 @@ Have a shortcut request, found a bug, or want to suggest an improvement? Feel fr
 ### Step 2 — Enable Accessibility Permission (One-Time Setup)
 1. On first launch, macOS will ask to grant Accessibility access (or click **`⌥`** in your top Menu Bar -> **`Open Accessibility Settings…`**).
 2. In **System Settings -> Privacy & Security -> Accessibility**, toggle **ON** **`AltKeysLite`**.
+   - *(Upgrading from `v1.0.0`? Toggle `AltKeysLite` OFF and back ON once in Accessibility.)*
    - *(If macOS also asks for **Input Monitoring**, toggle **ON** `AltKeysLite` under **Privacy & Security -> Input Monitoring** as well.)*
 3. No restart needed — within 1 second, click **`⌥`** in your top Menu Bar and you will see: **`AltKeysLite — Active ✓`**.
 
@@ -69,14 +78,14 @@ Have a shortcut request, found a bug, or want to suggest an improvement? Feel fr
 
 Tap **`Option (⌥)`** (or hold `Option` + the tab letter) inside Microsoft Excel:
 
-- **`Alt + H`** — **Home** *(Paste Special, Font/Fill/Borders, Alignment, Merge & Center, Number Formatting, Conditional Formatting, Insert/Delete/Format Rows & Columns, AutoSum, Clear, Sort & Filter, Find & Select)*
-- **`Alt + N`** — **Insert** *(PivotTable, Recommended PivotTables, Tables, Illustrations/Pictures/Shapes/Icons, Charts, Sparklines, Links, Comments/Notes, Text Box, Header & Footer, Equation/Symbol)*
-- **`Alt + JI`** — **Draw** *(Select, Draw Tools, Eraser, Convert Ink to Shape/Math, Replay)*
-- **`Alt + P`** — **Page Layout** *(Themes, Colors/Fonts/Effects, Margins, Orientation, Size, Print Area, Breaks, Background, Print Titles, Scale to Fit, Sheet Options)*
-- **`Alt + M`** — **Formulas** *(Insert Function, AutoSum, Recently Used, Financial, Logical, Text, Date & Time, Lookup & Reference, Math & Trig, More Functions, Name Manager/Define Name, Formula Auditing, Watch Window, Calculation Options)*
-- **`Alt + A`** — **Data** *(Get Data / Power Query, Refresh All, Sort & Filter, Text to Columns, Flash Fill, Remove Duplicates, Data Validation, Consolidate, What-If Analysis, Group / Ungroup / Subtotal)*
-- **`Alt + R`** — **Review** *(Check Spelling, Thesaurus, Workbook Statistics, Check Accessibility, Smart Lookup, Translate, New Comment / Notes, Protect Sheet & Workbook)*
-- **`Alt + W`** — **View** *(Normal / Page Break Preview / Page Layout, Custom Views, Show Gridlines/Headings/Formula Bar, Zoom / 100% / Zoom to Selection, New Window, Arrange All, Freeze Panes, Split, Hide/Unhide, Dynamic Switch Windows, Macros)*
+- **`Alt + H`** — **Home** *(Paste Special, Font/Fill/Borders, Alignment, Merge & Center, Number Formatting, Conditional Formatting, Insert/Delete/Format Rows & Columns + Dynamic Table Rows/Cols, AutoSum, Clear, Sort & Filter, Find & Select + all compact `ZL/ZF/ZA/ZN/ZC/ZE` groups)*
+- **`Alt + N`** — **Insert** *(PivotTable, Recommended PivotTables, Tables, Illustrations/Pictures/Shapes/Icons, Charts, Sparklines, Links, Comments/Notes, Text Box, Header & Footer, Equation/Symbol + all compact `ZB/ZI/ZT/ZS` groups)*
+- **`Alt + JI`** — **Draw** *(Select, Draw Tools, Eraser, Add Pen/Highlighter/Pencil)*
+- **`Alt + P`** — **Page Layout** *(Themes, Colors/Fonts, Margins, Orientation, Size, Print Area, Breaks, Background, Print Titles, Scale to Fit, Sheet Options + all compact `ZT/ZC/ZO` groups)*
+- **`Alt + M`** — **Formulas** *(Insert Function, AutoSum, Recently Used, Financial, Logical, Text, Date & Time, Lookup & Reference, Math & Trig, More Functions, Name Manager/Define Name, Formula Auditing, Watch Window, Calculation Options + all compact `ZL/ZN/ZF` groups)*
+- **`Alt + A`** — **Data** *(Get Data / Power Query, Refresh All, Sort & Filter, Text to Columns, Flash Fill, Remove Duplicates, Data Validation, Consolidate, What-If Analysis, Group / Ungroup / Subtotal + all compact `ZS/ZD/ZO` groups)*
+- **`Alt + R`** — **Review** *(Check Spelling, Thesaurus, Workbook Statistics, Check Accessibility, Translate, Comments / Notes, Protect Sheet & Workbook, Hide Ink + all compact `ZP/ZA/ZC/Z2/ZH/ZR/ZI` groups)*
+- **`Alt + W`** — **View** *(Normal / Page Break Preview / Page Layout, Custom Views, Show Gridlines/Headings/Formula Bar/Focus Cell, Zoom / 100% / Zoom to Selection, New Window, Arrange All, Freeze Panes, Split, Hide/Unhide, Dynamic Switch Windows, Macros — adapts automatically between compact `Z1/ZV/ZS/ZZ/ZW/ZM` and ultra-wide expanded ribbons)*
 - **`Alt + U`** — **Automate** *(New Script, View Scripts, Flow Templates)*
 
 Press **`Esc`** anytime (or click anywhere with the mouse) to dismiss KeyTip badges. To quit the app, click **`⌥`** in the top Menu Bar -> **`Quit AltKeysLite`**.
